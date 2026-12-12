@@ -339,19 +339,30 @@ async function pullInbox(u){
     if(!(await u.isOwner()))return;
     const snap=await db.collection('inbox').get();
     if(!snap.docs.length)return;
-    let n=0;
-    for(const d of snap.docs){
-      const x={...d.data()},path='inbox/'+d.id;
+    let n=0,u=0;
+    const docs=[...snap.docs].sort((a,b)=>(a.data()?.mode==='update')-(b.data()?.mode==='update'));
+    // a field is replaced only if empty or still exactly what Claude last wrote (ifWas), so the user's own edits win
+    const may=(cur,k,was)=>!String(cur??'').trim()||(was&&k in was&&cur===was[k]);
+    for(const d of docs){
+      const x={...d.data()},path='inbox/'+d.id,was=x.ifWas||null;
       if(d.id==='_profile'){
-        let ch=false;for(const k of Object.keys(P))if(x[k]&&!profile[k]){profile[k]=String(x[k]);ch=true}
+        let ch=false;for(const k of Object.keys(P))if(x[k]&&may(profile[k],k,was)&&profile[k]!==x[k]){profile[k]=String(x[k]);ch=true}
         if(ch){await putProf();fillProf()}
+      }else if(x&&x.id&&x.mode==='update'){
+        const e=exps.find(y=>y.id===x.id);
+        if(e){let ch=false;
+          for(const k of ['title','role','org','start','end','s','t','a','r'])if(typeof x[k]==='string'&&x[k]!==e[k]&&may(e[k],k,was)){e[k]=x[k];ch=true}
+          if(Array.isArray(x.skills)){const have=new Set((e.skills||[]).map(v=>v.toLowerCase()));const add=x.skills.map(String).filter(v=>!have.has(v.toLowerCase()));if(add.length){e.skills=[...(e.skills||[]),...add];ch=true}}
+          if(ch){if(x.src)e.src=String(x.src);e.updated=Date.now();await putExp(e);u++}
+        }
       }else if(x&&x.id&&!exps.some(e=>e.id===x.id)){
         const e={id:String(x.id),title:String(x.title||''),role:String(x.role||''),org:String(x.org||''),start:String(x.start||''),end:String(x.end||''),s:String(x.s||''),t:String(x.t||''),a:String(x.a||''),r:String(x.r||''),bullet:String(x.bullet||''),skills:Array.isArray(x.skills)?x.skills.map(String):[],src:String(x.src||''),updated:Date.now()};
         exps.push(e);await putExp(e);n++;
       }
       await db.doc(path).delete().catch(()=>{});
     }
-    if(n){renderList();toast(`Added ${n} draft experience${n===1?'':'s'} from Claude: review each one`)}
+    if(u&&!n){renderList();if(cur){const f=exps.find(e=>e.id===cur);if(f&&!dirty)fill(f)}toast(`Updated ${u} experience${u===1?'':'s'} from your latest CV: your own edits were kept`)}
+    if(n){renderList();toast(`Added ${n} draft experience${n===1?'':'s'}${u?` and updated ${u}`:''} from Claude: review each one`)}
   }catch(e){}
 }
 
