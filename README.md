@@ -8,6 +8,10 @@ Open `index.html` in any browser. No install, no server.
 
 - **Experiences**: add each achievement as a STAR story with role, organisation, dates and skill tags.
   Results without a number get flagged so your stories stay measurable.
+- **Coach**: ranks stories by what is missing (no result, no numbers, thin action, "we" instead of "I").
+  Pick one and a coach interviews you one question at a time (type or dictate). "Draft the update" proposes
+  new wording field by field; you edit, untick and apply, with undo. Hosted, Claude asks the questions and
+  drafts using only your answers; opened locally, it falls back to built-in questions.
 - **Build a CV**: paste a job description. Your stories are scored against its keywords, the best are
   picked automatically, and gaps (keywords none of your stories cover) are shown in red.
   Choose bullet style (Action → Result, full STAR, or your own CV bullet), edit the preview in place,

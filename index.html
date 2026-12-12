@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STAR experience bank</title>
-<meta name="claude:search" content="A personal library of career experiences written in STAR format (situation, task, action, result) that builds a tailored CV for each job application. Paste a job description, see which experiences match its keywords and which gaps remain, pick the strongest stories, and get a ready-to-copy CV and a matching cover letter built from the same stories. Clean Swiss-style layout in black, white and signal red; also known as a resume builder, achievement log or brag document.">
+<meta name="claude:search" content="A personal library of career experiences written in STAR format (situation, task, action, result) that builds a tailored CV for each job application. An interview coach asks follow-up questions to fill missing results and actions. Paste a job description, see which experiences match its keywords and which gaps remain, pick the strongest stories, and get a ready-to-copy CV and a matching cover letter built from the same stories. Clean Swiss-style layout in black, white and signal red; also known as a resume builder, achievement log or brag document.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
@@ -64,6 +64,24 @@ main{padding:0 max(4vw,16px) 48px;max-width:1400px}
 .edbar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:24px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
 #toast[hidden]{display:none}
+.chip{display:inline-block;font-size:13px;padding:1px 7px;margin:4px 4px 0 0;border:1px solid var(--red);color:var(--redink)}
+.chip.ok{border-color:var(--line);color:var(--mut)}
+.card{border-top:2px solid var(--ink);padding-top:12px}
+.card dl{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px 10px;margin:10px 0 0}
+.card dt{font-weight:800;font-stretch:125%;font-size:20px;line-height:1.2}
+.card dd{margin:0;font-size:15px}
+.card dd.miss{color:var(--redink);font-weight:600}
+.chat{border-top:1px solid var(--line);margin-top:16px;padding:8px 0;max-height:52vh;overflow:auto;display:flex;flex-direction:column}
+.msg{max-width:88%;padding:10px 14px;margin:6px 0;white-space:pre-wrap;line-height:1.45}
+.msg.q{background:var(--grey);align-self:flex-start;border-left:4px solid var(--red)}
+.msg.me{background:var(--ink);color:var(--bg);align-self:flex-end}
+.msg.sys{align-self:center;font-size:13px;color:var(--mut);background:none}
+#cIn{min-height:72px}
+#cPartial{font-size:13px;color:var(--mut);min-height:18px;margin:4px 0}
+.prop{border:2px solid var(--ink);padding:16px;margin-top:16px}
+.prop .row{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding:10px 0}
+.prop .row input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+.prop .old{font-size:13px;color:var(--mut);text-decoration:line-through;margin:2px 0 6px}
 #toast button{background:transparent;color:var(--bg);border-color:var(--bg);min-height:36px}
 .rank{list-style:none;padding:0;margin:12px 0 0;border-top:2px solid var(--ink)}
 .rank li{display:grid;grid-template-columns:44px minmax(0,1fr) 48px;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
@@ -102,6 +120,7 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
   <h1>STAR <b>bank</b></h1>
   <nav aria-label="Views">
     <a href="#experiences" id="navExp">Experiences</a>
+    <a href="#coach" id="navCoach">Coach</a>
     <a href="#build" id="navBuild">Build a CV</a>
     <a href="#letter" id="navLet">Cover letter</a>
     <a href="#profile" id="navProf">Profile</a>
@@ -148,11 +167,39 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <p class="hint" id="autoBullet"></p>
       <div class="edbar bar">
         <button class="pri" type="submit" id="saveBtn">Save</button>
+        <button type="button" id="coachBtn">Fill gaps with the coach</button>
         <button type="button" id="dupBtn">Duplicate</button>
         <button type="button" class="ghost" id="delBtn">Delete</button>
         <span class="hint" id="edState"></span>
       </div>
     </form>
+  </div>
+</section>
+
+<section id="vCoach" hidden>
+  <div class="cols">
+    <div class="side">
+      <h2 style="font-size:28px">Fill the gaps</h2>
+      <p class="hint">Stories ranked by what is missing. Pick one and the coach will ask you one question at a time.</p>
+      <ul class="list" id="gapList"></ul>
+    </div>
+    <div style="padding-top:24px">
+      <div id="cStory" class="card"></div>
+      <div id="chat" class="chat" aria-live="polite"></div>
+      <form id="cForm" autocomplete="off">
+        <label for="cIn">Your answer</label>
+        <textarea id="cIn" placeholder="Type or dictate. Rough numbers are fine: say about or give a range."></textarea>
+        <div id="cPartial" aria-live="polite"></div>
+        <div class="bar">
+          <button class="pri" type="submit" id="cSend">Send</button>
+          <button type="button" id="cMic" hidden>Dictate</button>
+          <button type="button" id="cDraft">Draft the update</button>
+          <button type="button" class="ghost" id="cReset">Start over</button>
+          <span class="hint" id="cMode"></span>
+        </div>
+      </form>
+      <div id="cProp" class="prop" hidden></div>
+    </div>
   </div>
 </section>
 
@@ -625,6 +672,137 @@ Return JSON only: {"headline":"short headline for this application","summary":"3
   }finally{$('aiBtn').disabled=false}
 }
 
+/* ---------- coach ---------- */
+const gapsOf=e=>{const g=[],a=(e.a||'').trim();
+  if(!(e.r||'').trim())g.push(['r','No result',3]);else if(!hasNum(e.r))g.push(['r','Result has no number',2]);
+  if(!a)g.push(['a','No action',3]);else{if(a.length<140)g.push(['a','Action is thin',1]);if(/\bwe\b/i.test(a)&&!/\bI\b/.test(a))g.push(['a','Says we, not I',1])}
+  if(!(e.s||'').trim())g.push(['s','No situation',1]);if(!(e.t||'').trim())g.push(['t','No task',1]);
+  return g};
+const gapW=e=>gapsOf(e).reduce((n,g)=>n+g[2],0);
+const QS={r:'What changed because of this work? Think money saved or earned, time, risk reduced, decisions it made possible, or who now works differently. A rough figure is fine.',
+  s:'Set the scene in a sentence or two: what was going on, and why did it matter to the organisation?',
+  t:'What exactly were you accountable for here, and what would success have looked like?',
+  a:'Walk me through what you personally did, step by step. Who did you have to persuade, and how did you do it?',
+  x:'What was the scale: how many people, systems, users, markets or how much budget were involved?'};
+let cid=null,chat=[],busy=false,prop=null,dict=null,listening=false;
+const CK=id=>LK+'.coach.'+id;
+const loadChat=id=>{try{return JSON.parse(localStorage.getItem(CK(id))||'[]')}catch(e){return[]}};
+const saveChat=()=>{try{localStorage.setItem(CK(cid),JSON.stringify(chat))}catch(e){}};
+const story=()=>exps.find(e=>e.id===cid);
+function renderGaps(){
+  const list=[...exps].sort((a,b)=>gapW(b)-gapW(a)||(b.end||'9999').localeCompare(a.end||'9999'));
+  $('gapList').innerHTML=list.map(e=>{const g=gapsOf(e);return `<li class="${e.id===cid?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · '))}</span><span style="display:block">${g.length?g.map(x=>`<span class="chip">${esc(x[1])}</span>`).join(''):'<span class="chip ok">Complete</span>'}</span></button></li>`}).join('')||'<li class="empty">Add experiences first.</li>';
+}
+$('gapList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(b&&!busy)openCoach(b.dataset.id)};
+function renderStory(){
+  const e=story();if(!e){$('cStory').innerHTML='<p class="hint">Pick a story on the left.</p>';return}
+  const row=(k,l)=>`<dt>${l}</dt><dd class="${(e[k]||'').trim()?'':'miss'}">${esc((e[k]||'').trim()||'Missing')}</dd>`;
+  $('cStory').innerHTML=`<h3 style="font-size:22px">${esc(e.title||'Untitled')}</h3><p class="hint" style="margin:2px 0 0">${esc([e.role,e.org,period(e)].filter(Boolean).join(' · '))}</p><dl>${row('s','S')}${row('t','T')}${row('a','A')}${row('r','R')}</dl>`;
+}
+function renderChat(){
+  $('chat').innerHTML=chat.map(m=>`<div class="msg ${m.role}">${esc(m.text)}</div>`).join('');
+  $('chat').scrollTop=$('chat').scrollHeight;
+}
+function openCoach(id){cid=id;chat=loadChat(id);prop=null;$('cProp').hidden=true;renderGaps();renderStory();renderChat();if(!chat.some(m=>m.role==='q'))ask()}
+function brief(e){return `You are an experienced executive career coach helping ${profile.name||'the candidate'}${profile.headline?` (${profile.headline})`:''} turn a work achievement into a strong STAR story for CVs, cover letters and interviews for senior roles.
+Interview them to fill the gaps in the story below. Rules:
+- Ask ONE question per turn, at most two short sentences. Warm, direct, UK English.
+- Priorities: 1) a measurable Result (money, time, risk, adoption, scale, decisions it enabled); 2) what they personally did (I, not we), including how they influenced stakeholders; 3) the context and why it mattered; 4) scale (people, budget, systems, users, markets).
+- If they do not know exact figures, help them estimate honestly with ranges, "about" or proxies such as hours saved a month. Never supply a number yourself.
+- Briefly acknowledge useful answers; probe a vague answer once (for example "what did that make possible?").
+- Do not write the story in the chat. When S, T, A and R are all specific, say so in one line and tell them to press "Draft the update".
+STORY: ${JSON.stringify({title:e.title,role:e.role,org:e.org,dates:period(e),situation:e.s,task:e.t,action:e.a,result:e.r,skills:e.skills})}
+GAPS: ${gapsOf(e).map(g=>g[1]).join('; ')||'none obvious: push for sharper numbers and personal impact'}`}
+async function ask(){
+  const e=story();if(!e)return;
+  if(!ai){
+    const asked=new Set(chat.filter(m=>m.role==='q'&&m.f).map(m=>m.f));
+    const order=[...new Set([...gapsOf(e).map(g=>g[0]),'x'])].filter(f=>!asked.has(f));
+    if(order.length){chat.push({role:'q',f:order[0],text:QS[order[0]]})}
+    else chat.push({role:'q',text:'That covers the gaps. Press "Draft the update" to see the changes before anything is saved.'});
+    saveChat();renderChat();return;
+  }
+  busy=true;$('cSend').disabled=$('cDraft').disabled=true;
+  const msgs=[{role:'user',content:brief(e)+'\n\nAsk your first question.'}];
+  for(const m of chat){if(m.role==='q')msgs.push({role:'assistant',content:m.text});else if(m.role==='me')msgs.push({role:'user',content:m.text})}
+  if(msgs[msgs.length-1].role!=='user')msgs.push({role:'user',content:'Please continue.'});
+  const live={role:'q',text:'…'};chat.push(live);renderChat();
+  const bubble=$('chat').lastElementChild;
+  try{
+    const res=await ai(msgs,{cache:false,modelTier:'default',onText:({text})=>{bubble.textContent=text;$('chat').scrollTop=$('chat').scrollHeight}});
+    live.text=(res.text||'').trim()||'Could you tell me more about the result?';
+  }catch(err){
+    chat.pop();
+    if(err?.code==='not_granted'){ai=null;$('cMode').textContent='Using built-in questions';busy=false;$('cSend').disabled=$('cDraft').disabled=false;return ask()}
+    chat.push({role:'sys',text:err?.code==='rate_limited'?'Claude is busy. Send again in a minute.':'Could not reach Claude. Send again to retry.'});
+  }finally{busy=false;$('cSend').disabled=$('cDraft').disabled=false;saveChat();renderChat()}
+}
+$('cForm').onsubmit=async ev=>{
+  ev.preventDefault();if(busy||!story())return;
+  if(listening&&dict){try{await dict.stop()}catch(e){}}
+  const t=$('cIn').value.trim();if(!t){$('cIn').focus();return}
+  if(chat.length&&chat[chat.length-1].role==='sys')chat.pop();
+  chat.push({role:'me',text:t});$('cIn').value='';$('cPartial').textContent='';saveChat();renderChat();ask();
+};
+$('cIn').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();$('cForm').requestSubmit()}});
+$('cReset').onclick=()=>{if(busy||!cid)return;const old=chat;chat=[];saveChat();prop=null;$('cProp').hidden=true;renderChat();ask();toast('Conversation cleared',()=>{chat=old;saveChat();renderChat()})};
+$('cMic').onclick=()=>{
+  if(!dict)return;
+  if(listening){dict.stop().catch(()=>{});return}
+  dict.start().catch(e=>{if(e?.code==='not_granted'){$('cMic').hidden=true;toast('Dictation is off: you can still type')}});
+};
+$('coachBtn').onclick=()=>{if(dirty)save(true);const id=cur;location.hash='#coach';openCoach(id)};
+
+const FL={title:'Headline',s:'Situation',t:'Task',a:'Action',r:'Result',skills:'Skills'};
+$('cDraft').onclick=async()=>{
+  const e=story();if(!e||busy)return;
+  const answers=chat.filter(m=>m.role==='me');if(!answers.length){toast('Answer at least one question first');return}
+  let next;
+  if(ai){
+    busy=true;$('cDraft').disabled=true;$('cMode').textContent='Drafting…';
+    const transcript=chat.filter(m=>m.role!=='sys').map(m=>(m.role==='q'?'Coach: ':'Candidate: ')+m.text).join('\n');
+    try{
+      const r=await ai.json(`Rewrite this STAR story using the original plus the candidate's interview answers.
+Use ONLY facts stated in the story or the answers. Keep every number exactly as given and keep hedges such as "about" or ranges. Never invent numbers, names, tools or outcomes.
+Situation: 1-2 sentences. Task: 1 sentence. Action: first person ("I ..."), specific steps including how stakeholders were influenced. Result: lead with measurable impact. UK English, plain and confident.
+Also give a sharper headline (max 12 words) and up to 8 skills keywords. If a field cannot be improved, return it unchanged.
+
+STORY: ${JSON.stringify({title:e.title,situation:e.s,task:e.t,action:e.a,result:e.r,skills:e.skills})}
+
+INTERVIEW:
+${transcript.slice(0,12000)}
+
+Return JSON only: {"title":"","s":"","t":"","a":"","r":"","skills":[]}`,{modelTier:'default'});
+      const c=v=>typeof v==='string'?v.trim():'';
+      next={title:c(r?.title)||e.title,s:c(r?.s)||e.s,t:c(r?.t)||e.t,a:c(r?.a)||e.a,r:c(r?.r)||e.r,skills:Array.isArray(r?.skills)&&r.skills.length?r.skills.map(String).slice(0,10):e.skills||[]};
+    }catch(err){$('cMode').textContent=err?.code==='rate_limited'?'Claude is busy: try again in a minute.':'Could not draft this time.';busy=false;$('cDraft').disabled=false;return}
+    busy=false;$('cDraft').disabled=false;$('cMode').textContent='';
+  }else{
+    next={title:e.title,s:e.s||'',t:e.t||'',a:e.a||'',r:e.r||'',skills:e.skills||[]};
+    chat.forEach((m,i)=>{if(m.role!=='q'||!m.f)return;const ans=chat.slice(i+1).find(x=>x.role!=='sys');if(!ans||ans.role!=='me')return;const f=m.f==='x'?'s':m.f;next[f]=[next[f],sentence(ans.text)].filter(Boolean).join(' ')});
+  }
+  prop=next;renderProp();
+};
+function renderProp(){
+  const e=story();if(!e||!prop)return;
+  const cur=k=>k==='skills'?(e.skills||[]).join(', '):(e[k]||'');
+  const nv=k=>k==='skills'?(prop.skills||[]).join(', '):(prop[k]||'');
+  const rows=Object.keys(FL).filter(k=>nv(k).trim()!==cur(k).trim());
+  if(!rows.length){$('cProp').hidden=false;$('cProp').innerHTML='<p>No changes to suggest yet. Answer a few more questions, then draft again.</p>';return}
+  $('cProp').hidden=false;
+  $('cProp').innerHTML=`<h3 style="font-size:22px">Suggested update</h3><p class="hint">Edit anything, untick what you don't want, then apply. Check every fact.</p>`+rows.map(k=>`<div class="row"><input type="checkbox" id="pc_${k}" checked aria-label="Use new ${FL[k]}"><div><label for="pv_${k}" style="margin-top:0">${FL[k]}</label>${cur(k)?`<p class="old">${esc(cur(k))}</p>`:''}<textarea id="pv_${k}" data-k="${k}">${esc(nv(k))}</textarea></div></div>`).join('')+`<div class="bar" style="margin-top:12px"><button class="pri" id="pApply">Apply to story</button><button id="pDiscard" class="ghost">Discard</button></div>`;
+  $('pApply').onclick=async()=>{
+    const before={...e,skills:[...(e.skills||[])]};
+    for(const k of rows){if(!$('pc_'+k).checked)continue;const v=$('pv_'+k).value.trim();e[k]=k==='skills'?splitList(v):v}
+    e.updated=Date.now();prop=null;$('cProp').hidden=true;
+    chat.push({role:'sys',text:'Story updated.'});saveChat();renderChat();renderStory();renderGaps();renderList();
+    await putExp(e);
+    toast('Story updated',()=>{Object.assign(e,before);putExp(e);renderStory();renderGaps();renderList()});
+  };
+  $('pDiscard').onclick=()=>{prop=null;$('cProp').hidden=true};
+  $('cProp').scrollIntoView({block:'nearest'});
+}
+
 /* ---------- profile ---------- */
 const P={name:'pName',headline:'pHead',email:'pEmail',phone:'pPhone',loc:'pLoc',link:'pLink',summary:'pSum',skills:'pSkills',edu:'pEdu',history:'pHist'};
 function fillProf(){if(document.activeElement?.closest?.('#pf'))return;for(const[k,id]of Object.entries(P))$(id).value=profile[k]||''}
@@ -641,17 +819,19 @@ $('impJson').onclick=()=>{
 };
 
 /* ---------- routing ---------- */
-const route=()=>({'#build':'build','#letter':'build','#profile':'profile'}[location.hash]||'exp');
+const route=()=>({'#build':'build','#letter':'build','#profile':'profile','#coach':'coach'}[location.hash]||'exp');
 function show(){
   const r=route();
-  $('vExp').hidden=r!=='exp';$('vBuild').hidden=r!=='build';$('vProf').hidden=r!=='profile';
+  $('vExp').hidden=r!=='exp';$('vCoach').hidden=r!=='coach';$('vBuild').hidden=r!=='build';$('vProf').hidden=r!=='profile';
   const cur2=isLet()?'letter':r;
-  [['navExp','exp'],['navBuild','build'],['navLet','letter'],['navProf','profile']].forEach(([id,k])=>k===cur2?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
+  [['navExp','exp'],['navCoach','coach'],['navBuild','build'],['navLet','letter'],['navProf','profile']].forEach(([id,k])=>k===cur2?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
   if(r!=='exp'&&dirty)save(true);
   $('letOpts').hidden=!isLet();$('cvOpts').hidden=isLet();
   $('aiBtn').textContent=isLet()?'Write with Claude':'Tailor wording with Claude';$('aiStatus').textContent='';$('wc').textContent='';
   $('vBuild').querySelector('h2').textContent=isLet()?'Letter for a job':'Match to a job';
   if(r==='build')build();
+  if(r==='coach'){if(!story()){const top=[...exps].sort((a,b)=>gapW(b)-gapW(a))[0];top?openCoach(top.id):renderStory()}else{renderGaps();renderStory()}
+    $('cMode').textContent=ai?'':'Using built-in questions';}
 }
 addEventListener('hashchange',show);
 
@@ -665,7 +845,12 @@ const inArtifact=!!window.claude?.use;
 if(!inArtifact)$('printBtn').hidden=false;
 connect();
 if(inArtifact){
-  claude.use('sample').then(s=>{if(s){ai=s;$('aiBtn').hidden=false}}).catch(()=>{});
+  claude.use('sample').then(s=>{if(s){ai=s;$('aiBtn').hidden=false;if(route()==='coach'){$('cMode').textContent='';if(cid&&chat.length===1&&chat[0].f&&!busy){chat=[];saveChat();ask()}}}}).catch(()=>{});
+  claude.use('dictation').then(d=>{if(!d)return;dict=d;$('cMic').hidden=false;
+    d.onPartial(({text})=>{$('cPartial').textContent=text||''});
+    d.onFinal(({text})=>{const v=$('cIn').value;$('cIn').value=(v&&!/\s$/.test(v)?v+' ':v)+(text||'');$('cPartial').textContent=''});
+    d.onState(({state})=>{listening=state==='listening';$('cMic').textContent=listening?'Stop dictating':'Dictate';$('cMic').classList.toggle('pri',listening)});
+  }).catch(()=>{});
   claude.use('downloads').then(d=>{dl=d;if(!d)$('dlBtn').hidden=true}).catch(()=>{});
 }
 }
