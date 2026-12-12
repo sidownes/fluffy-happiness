@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STAR experience bank</title>
-<meta name="claude:search" content="A personal library of career experiences written in STAR format (situation, task, action, result) that builds a tailored CV for each job application. An interview coach asks follow-up questions to fill missing results and actions. Paste a job description, see which experiences match its keywords and which gaps remain, pick the strongest stories, and get a ready-to-copy CV and a matching cover letter built from the same stories. Clean Swiss-style layout in black, white and signal red; also known as a resume builder, achievement log or brag document.">
+<meta name="claude:search" content="A personal library of career experiences written in STAR format (situation, task, action, result) that builds a tailored CV for each job application. An interview coach fills missing results, a coverage map shows gaps, a practice mode rehearses interview answers and a tracker follows each application. Paste a job description, see which experiences match its keywords and which gaps remain, pick the strongest stories, and get a ready-to-copy CV and a matching cover letter built from the same stories. Clean Swiss-style layout in black, white and signal red; also known as a resume builder, achievement log or brag document.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
@@ -64,6 +64,27 @@ main{padding:0 max(4vw,16px) 48px;max-width:1400px}
 .edbar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:24px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
 #toast[hidden]{display:none}
+.covrow{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:8px 20px;border-top:1px solid var(--line);padding:14px 0}
+.covrow h3{font-size:17px;font-stretch:100%}
+.covrow.gap h3{color:var(--redink)}
+.stk{display:flex;height:12px;background:var(--grey);margin:6px 0 8px}
+.stk i{display:block;height:100%}
+.stk .s1{background:var(--ink)}.stk .s2{background:var(--mut)}.stk .s3{background:var(--line)}
+.sb{all:unset;cursor:pointer;display:inline-block;font-size:13px;padding:3px 8px;margin:3px 4px 0 0;border:1px solid var(--line)}
+.sb.s1{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sb:focus-visible{outline:3px solid var(--red)}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:4px;margin-top:16px}
+.pipe button{all:unset;cursor:pointer;padding:8px 6px;background:var(--grey);text-align:left;box-sizing:border-box}
+.pipe button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pipe b{display:block;font-size:24px;font-stretch:112%;line-height:1}
+.pipe span{font-size:13px}
+.fb{border-top:2px solid var(--ink);margin-top:16px;padding-top:8px}
+.fb li{margin:4px 0}
+.ok{color:var(--ink)}.no{color:var(--redink);font-weight:600}
+.score{font-size:44px;font-weight:800;font-stretch:125%;line-height:1;color:var(--red)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
 .chip{display:inline-block;font-size:13px;padding:1px 7px;margin:4px 4px 0 0;border:1px solid var(--red);color:var(--redink)}
 .chip.ok{border-color:var(--line);color:var(--mut)}
 .card{border-top:2px solid var(--ink);padding-top:12px}
@@ -121,8 +142,11 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
   <nav aria-label="Views">
     <a href="#experiences" id="navExp">Experiences</a>
     <a href="#coach" id="navCoach">Coach</a>
+    <a href="#coverage" id="navCov">Coverage</a>
     <a href="#build" id="navBuild">Build a CV</a>
     <a href="#letter" id="navLet">Cover letter</a>
+    <a href="#practice" id="navPrac">Practice</a>
+    <a href="#tracker" id="navTrack">Tracker</a>
     <a href="#profile" id="navProf">Profile</a>
   </nav>
   <div id="sync">Saved in this browser</div>
@@ -134,7 +158,18 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
     <div class="side">
       <div class="bar">
         <button class="pri" id="newBtn">New experience</button>
+        <button id="winBtn">Log a quick win</button>
       </div>
+      <p class="note" id="nudge" hidden></p>
+      <form id="winForm" hidden autocomplete="off" style="border-top:2px solid var(--ink);margin-top:16px;padding-top:8px">
+        <h3 style="font-size:20px">Log a quick win</h3>
+        <p class="hint">Three answers while it's fresh. Tidy it into a full story with the Coach later.</p>
+        <label for="wWhat">What was going on?</label><textarea id="wWhat"></textarea>
+        <label for="wDid">What did you do?</label><textarea id="wDid"></textarea>
+        <label for="wChg">What changed? Numbers if you have them</label><textarea id="wChg"></textarea>
+        <label for="wWhen">When</label><input id="wWhen" type="month">
+        <div class="bar" style="margin-top:12px"><button class="pri" type="submit">Save win</button><button type="button" class="ghost" id="wCancel">Cancel</button></div>
+      </form>
       <label for="q">Search</label>
       <input id="q" type="search" placeholder="Title, skill, outcome…">
       <ul class="list" id="expList"></ul>
@@ -165,6 +200,13 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <label for="fBullet">CV bullet (optional)</label>
       <textarea id="fBullet" placeholder="Leave blank to generate one from Action + Result"></textarea>
       <p class="hint" id="autoBullet"></p>
+      <details id="verBox">
+        <summary>30-second and 2-minute versions</summary>
+        <p class="hint">For recruiter calls, networking and interviews. Generate a draft, then make it sound like you.</p>
+        <div class="bar"><button type="button" id="genVer">Generate drafts</button><span class="hint" id="verState"></span></div>
+        <label for="fV30">30-second version</label><textarea id="fV30"></textarea>
+        <label for="fV2">2-minute version</label><textarea id="fV2" style="min-height:180px"></textarea>
+      </details>
       <div class="edbar bar">
         <button class="pri" type="submit" id="saveBtn">Save</button>
         <button type="button" id="coachBtn">Fill gaps with the coach</button>
@@ -200,6 +242,67 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       </form>
       <div id="cProp" class="prop" hidden></div>
     </div>
+  </div>
+</section>
+
+<section id="vCov" hidden>
+  <div style="max-width:1100px;padding-top:24px">
+    <h2 style="font-size:32px" id="covHead">Coverage</h2>
+    <p class="hint">How well your stories evidence what senior data leaders are judged on. Black means a result with a number, grey a result without one, light grey no result yet. Click a story to open it.</p>
+    <div id="covGrid" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<section id="vPrac" hidden>
+  <div class="cols">
+    <div class="side">
+      <h2 style="font-size:28px">Interview practice</h2>
+      <p class="hint" id="pJob"></p>
+      <div class="bar"><button class="pri" id="qGen" hidden>Questions for this job</button><button id="qStd">Standard questions</button></div>
+      <ul class="list" id="qList"></ul>
+    </div>
+    <div style="padding-top:24px">
+      <h3 id="qText" style="font-size:clamp(22px,3vw,30px)">Pick a question</h3>
+      <label for="qStory">Story to use</label><select id="qStory"></select>
+      <details id="qNotes"><summary>My notes for this story</summary><div id="qNotesBody" style="white-space:pre-wrap;padding:8px 0"></div></details>
+      <label for="pAns">Your answer, spoken or typed (aim for about two minutes)</label>
+      <textarea id="pAns" style="min-height:200px"></textarea>
+      <div id="pPartial" class="hint" aria-live="polite"></div>
+      <div class="bar" style="margin-top:8px"><button type="button" id="pMic" hidden>Dictate</button><span class="hint" id="pTimer">0:00</span><button class="pri" type="button" id="pFb">Get feedback</button><button type="button" class="ghost" id="pNext">Next question</button></div>
+      <div id="pOut"></div>
+    </div>
+  </div>
+</section>
+
+<section id="vTrack" hidden>
+  <div class="cols">
+    <div class="side">
+      <h2 style="font-size:28px">Applications</h2>
+      <div class="bar"><button class="pri" id="aNew">New application</button></div>
+      <div id="aPipe" class="pipe"></div>
+      <ul class="list" id="aList"></ul>
+      <div id="aWin"></div>
+    </div>
+    <form id="aForm" style="padding-top:24px" autocomplete="off">
+      <h2 id="aTitle" style="font-size:28px">Application</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px">
+        <div><label for="aCo">Company</label><input id="aCo"></div>
+        <div><label for="aRole">Role</label><input id="aRole"></div>
+        <div><label for="aStage">Stage</label><select id="aStage"></select></div>
+        <div><label for="aDate">Applied on</label><input id="aDate" type="date"></div>
+        <div><label for="aNext">Next step</label><input id="aNext" placeholder="e.g. Panel interview"></div>
+        <div><label for="aNextD">Next step date</label><input id="aNextD" type="date"></div>
+      </div>
+      <label for="aNotes">Notes</label><textarea id="aNotes" placeholder="Contacts, what they emphasised, questions you were asked"></textarea>
+      <label>Stories used</label><div id="aStories" class="tags"></div>
+      <p class="hint">Set from the CV builder when you press Save to tracker.</p>
+      <details><summary>Job description, CV and letter sent</summary>
+        <label for="aJd">Job description</label><textarea id="aJd" style="min-height:140px"></textarea>
+        <label for="aCv">CV text</label><textarea id="aCv" style="min-height:140px"></textarea>
+        <label for="aLet">Cover letter text</label><textarea id="aLet" style="min-height:140px"></textarea>
+      </details>
+      <div class="edbar bar"><button class="pri" type="submit">Save</button><button type="button" id="aLoad">Open in CV builder</button><button type="button" class="ghost" id="aDel">Delete</button><span class="hint" id="aState"></span></div>
+    </form>
   </div>
 </section>
 
@@ -239,11 +342,15 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
         <button class="pri" id="aiBtn" hidden>Tailor wording with Claude</button>
         <button id="copyTxt">Copy as text</button>
         <button id="copyMd">Copy as Markdown</button>
+        <button id="wordBtn">Download Word</button>
         <button id="dlBtn">Download HTML</button>
+        <button id="trkBtn">Save to tracker</button>
+        <button id="evBtn" hidden>Check evidence</button>
         <button id="printBtn" hidden>Print / PDF</button>
         <span id="aiStatus" role="status"></span>
       </div>
       <p class="note"><span id="wc"></span>Click any text to tweak it before copying. Edits here don’t change your saved experiences.</p>
+      <div id="evid"></div>
       <div class="paperwrap"><article class="paper" id="cv"></article></div>
     </div>
   </div>
@@ -278,6 +385,17 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <div class="bar" style="margin-top:8px"><button type="button" id="expJson">Copy all as JSON</button><button type="button" id="impJson">Import pasted JSON</button></div>
       <label for="jsonBox">JSON</label>
       <textarea id="jsonBox" style="min-height:140px;font-family:ui-monospace,monospace;font-size:14px"></textarea>
+      <div class="bar" style="margin-top:12px"><button type="button" id="dlJson">Download backup file</button><button type="button" id="driveBk" hidden>Back up to Google Drive</button></div>
+      <p class="hint" id="bkState">Save the backup file into iCloud Drive, Dropbox or any synced folder.</p>
+    </details>
+    <details id="liBox">
+      <summary>LinkedIn About and experience text</summary>
+      <p class="hint">Built from your profile and stories so LinkedIn and your CV tell the same story.</p>
+      <div class="bar" style="margin-top:8px"><button type="button" id="liGen">Generate</button><span class="hint" id="liState"></span></div>
+      <label for="liAbout">About (LinkedIn allows 2,600 characters)</label><textarea id="liAbout" style="min-height:200px"></textarea>
+      <div class="bar" style="margin-top:6px"><button type="button" id="liCopyA">Copy About</button><span class="hint" id="liCount"></span></div>
+      <label for="liExp">Experience descriptions, one block per role</label><textarea id="liExp" style="min-height:260px"></textarea>
+      <div class="bar" style="margin-top:6px"><button type="button" id="liCopyE">Copy experience</button></div>
     </details>
   </form>
 </section>
@@ -300,6 +418,13 @@ const expCol=()=>db.collection('data/users/'+me);
 const profDoc=()=>db.doc('data/users/'+me+'/lists/profile/main');
 async function putExp(e){saveLocal();if(db&&me){try{await expCol().doc(e.id).set(e)}catch(err){toast('Could not save online: kept in this browser')}}}
 async function rmExp(id){saveLocal();if(db&&me){try{await expCol().doc(id).delete()}catch(err){toast('Could not delete online')}}}
+let apps=[];
+function loadApps(){try{apps=JSON.parse(localStorage.getItem(LK+'.apps')||'[]')}catch(e){apps=[]}}
+function saveAppsLocal(){try{localStorage.setItem(LK+'.apps',JSON.stringify(apps))}catch(e){}}
+const appCol=()=>db.collection('data/users/'+me+'/lists/apps');
+async function putApp(a){saveAppsLocal();if(db&&me){try{await appCol().doc(a.id).set(a)}catch(err){toast('Could not save application online: kept in this browser')}}}
+async function rmApp(id){saveAppsLocal();if(db&&me){try{await appCol().doc(id).delete()}catch(err){}}}
+const usedIn=id=>apps.filter(a=>(a.stories||[]).includes(id)).length;
 async function putProf(){saveLocal();if(db&&me){try{await profDoc().set(profile)}catch(err){toast('Could not save profile online')}}}
 
 async function connect(){
@@ -326,6 +451,13 @@ async function connect(){
       if(route()==='build')build();
     },()=>{clearTimeout(timer);$('sync').textContent='Offline: saved in this browser'});
     pullInbox(u);
+    let firstA=true;
+    appCol().onSnapshot(snap=>{
+      const remote=snap.docs.map(x=>x.data()).filter(x=>x&&x.id);
+      if(firstA&&!snap.metadata?.fromCache){firstA=false;const ids=new Set(remote.map(x=>x.id));const loc=apps.filter(a=>!ids.has(a.id));loc.forEach(a=>appCol().doc(a.id).set(a).catch(()=>{}));remote.push(...loc)}
+      apps=remote.map(x=>({...x}));saveAppsLocal();renderList();
+      if(route()==='tracker')renderApps(!aDirty);
+    },()=>{});
     profDoc().onSnapshot(s=>{
       if(s.exists){profile={...s.data()};saveLocal();fillProf();if(route()==='build')renderDoc()}
       else if(!s.metadata?.fromCache&&Object.keys(profile).length)putProf();
@@ -375,7 +507,7 @@ const sentence=s=>{s=String(s||'').trim().replace(/\s+/g,' ');if(!s)return'';s=s
 const lower1=s=>s?s[0].toLowerCase()+s.slice(1):s;
 function autoBullet(e){
   const a=sentence(e.a).replace(/[.!?]$/,''),r=sentence(e.r).replace(/[.!?]$/,'');
-  if(a&&r)return `${a}, ${/^(result|lead|deliver|achiev|sav|cut|reduc|increas|grow|improv|enabl)/i.test(r)?lower1(r):'resulting in '+lower1(r)}.`;
+  if(a&&r)return `${a}, ${/^(result|lead|deliver|achiev|sav|cut|reduc|increas|grow|improv|enabl|secur|drov|embed|scal|operational)/i.test(r)?lower1(r):'so '+lower1(r)}.`;
   return sentence(a||r||e.title);
 }
 function bulletFor(e,fmt){
@@ -390,13 +522,13 @@ function toast(msg,undo){$('toastMsg').textContent=msg;undoFn=undo||null;$('toas
 $('toastBtn').onclick=()=>{if(undoFn)undoFn();$('toast').hidden=true;undoFn=null};
 
 /* ---------- experiences view ---------- */
-const F={title:'fTitle',role:'fRole',org:'fOrg',start:'fStart',end:'fEnd',s:'fS',t:'fT',a:'fA',r:'fR',bullet:'fBullet'};
+const F={title:'fTitle',role:'fRole',org:'fOrg',start:'fStart',end:'fEnd',s:'fS',t:'fT',a:'fA',r:'fR',bullet:'fBullet',v30:'fV30',v2m:'fV2'};
 function renderList(){
   const q=$('q').value.trim().toLowerCase();
   const sorted=[...exps].sort((a,b)=>(b.end||'9999').localeCompare(a.end||'9999')||(b.start||'').localeCompare(a.start||''));
   const shown=sorted.filter(e=>!q||JSON.stringify(e).toLowerCase().includes(q));
-  $('expEmpty').hidden=exps.length>0;
-  $('expList').innerHTML=shown.map(e=>`<li class="${e.id===cur?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · ')||'No role yet')}<span class="dots" aria-label="STAR sections filled: ${filled(e).filter(Boolean).length} of 4">${filled(e).map(f=>`<i class="${f?'f':''}"></i>`).join('')}</span>${e.example?' · example':''}${e.src?' · from '+esc(e.src):''}${!(e.r||'').trim()?' · <b>needs a result</b>':''}</span></button></li>`).join('')
+  $('expEmpty').hidden=exps.length>0;nudge();
+  $('expList').innerHTML=shown.map(e=>`<li class="${e.id===cur?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · ')||'No role yet')}<span class="dots" aria-label="STAR sections filled: ${filled(e).filter(Boolean).length} of 4">${filled(e).map(f=>`<i class="${f?'f':''}"></i>`).join('')}</span>${e.example?' · example':''}${e.src?' · from '+esc(e.src):''}${!(e.r||'').trim()?' · <b>needs a result</b>':''}${usedIn(e.id)?' · used in '+usedIn(e.id):''}</span></button></li>`).join('')
     +(exps.length&&!shown.length?'<li class="empty">Nothing matches that search.</li>':'');
 }
 $('expList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;if(dirty&&!confirmLeave())return;open(b.dataset.id)};
@@ -418,7 +550,7 @@ async function save(quiet){
   const e=readForm();if(!e.title&&!e.a&&!e.r){dirty=false;return}
   if(!e.title)e.title=(e.a||e.r).split(/[.,;]/)[0].slice(0,70);
   const old=exps.find(x=>x.id===e.id);if(old?.example)e.example=true;if(old?.src)e.src=old.src;
-  e.updated=Date.now();
+  e.updated=Date.now();if(!old)e.created=e.updated;
   if(old)Object.assign(old,e);else exps.push(e);
   dirty=false;fill(e);renderList();if(!quiet)toast('Saved');await putExp(e);
 }
@@ -476,11 +608,11 @@ function score(e,terms){
 }
 
 /* ---------- build view ---------- */
-let picked=new Set(),lastJD=null,ai=null,aiOut=null,aiLet=null,lastScored=[],lastTerms=[],lastCovered=new Set();
+let trackId=null,picked=new Set(),lastJD=null,ai=null,aiOut=null,aiLet=null,lastScored=[],lastTerms=[],lastCovered=new Set();
 const isLet=()=>location.hash==='#letter';
 const LT=()=>({company:$('lCo').value.trim(),manager:$('lMgr').value.trim(),why:$('lWhy').value.trim(),tone:$('lTone').value,n:+$('lN').value,len:$('lLen').value,gap:$('lGap').checked});
 const B=()=>({title:$('jTitle').value.trim(),jd:$('jd').value,max:+$('oMax').value,fmt:$('oFmt').value});
-function remember(){try{localStorage.setItem(LK+'.job',JSON.stringify({...B(),letter:LT()}))}catch(e){}}
+function remember(){try{localStorage.setItem(LK+'.job',JSON.stringify({...B(),letter:LT(),trackId}))}catch(e){}}
 function build(){
   const b=B(),terms=jobTerms(b.jd);
   const scored=exps.map(e=>({e,...score(e,terms)})).sort((x,y)=>y.s-x.s||(y.e.end||'9999').localeCompare(x.e.end||'9999'));
@@ -491,7 +623,7 @@ function build(){
   const pct=terms.length?Math.round(100*terms.filter(t=>covered.has(t.k)).length/terms.length):0;
   $('kpis').innerHTML=`<div><b>${terms.length?pct+'%':'–'}</b><span>keywords covered</span></div><div><b>${picked.size}</b><span>stories chosen</span></div><div><b>${exps.length}</b><span>in your bank</span></div>`;
   $('kw').innerHTML=terms.length?`<label>Keywords from the advert</label><div class="tags">${terms.map(t=>`<span class="tag ${covered.has(t.k)?'hit':'miss'}">${esc(t.k)}</span>`).join('')}</div><p class="hint">Black: covered by your chosen stories or core skills. Red outline: a gap to fill or address in your cover letter.</p>`:'<p class="hint" style="margin-top:16px">Paste a job description to rank your experiences against it.</p>';
-  $('rank').innerHTML=scored.map(x=>`<li><input type="checkbox" data-id="${esc(x.e.id)}" ${picked.has(x.e.id)?'checked':''} aria-label="Include ${esc(x.e.title)}"><div><b>${esc(x.e.title||'Untitled')}</b><div class="hint" style="margin:0">${esc([x.e.role,x.e.org].filter(Boolean).join(' · '))}</div>${terms.length?`<div class="meter"><i style="width:${x.s}%"></i></div>`:''}</div><span class="sc">${terms.length?x.s:''}</span></li>`).join('')||'<li class="empty" style="display:block">Add experiences first.</li>';
+  $('rank').innerHTML=scored.map(x=>`<li><input type="checkbox" data-id="${esc(x.e.id)}" ${picked.has(x.e.id)?'checked':''} aria-label="Include ${esc(x.e.title)}"><div><b>${esc(x.e.title||'Untitled')}</b><div class="hint" style="margin:0">${esc([x.e.role,x.e.org].filter(Boolean).join(' · '))}${reuseNote(x.e.id)}</div>${terms.length?`<div class="meter"><i style="width:${x.s}%"></i></div>`:''}</div><span class="sc">${terms.length?x.s:''}</span></li>`).join('')||'<li class="empty" style="display:block">Add experiences first.</li>';
   lastScored=scored;lastTerms=terms;lastCovered=covered;
   renderDoc();
 }
@@ -614,10 +746,13 @@ function cvHTML(){
 }
 const fname=()=>((profile.name||'CV')+' '+(isLet()?'Cover letter ':'')+(B().title||'')).trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_')+'.html';
 let dl=null;
+async function saveBlob(name,blob,msg){
+  if(dl){try{await dl.save({filename:name,data:blob});toast(msg||'Saved')}catch(e){toast('Download was not saved')}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();toast(msg||'Downloaded')}catch(e){toast('Downloads blocked here: use Copy instead')}
+}
 $('dlBtn').onclick=async()=>{
   const html=cvHTML();
-  if(dl){try{await dl.save({filename:fname(),data:new Blob([html],{type:'text/html'})});return}catch(e){toast('Download was not saved');return}}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=fname();document.body.append(a);a.click();a.remove();toast('Downloaded: open it and print to PDF')}catch(e){toast('Downloads blocked here: use Copy instead')}
+  saveBlob(fname(),new Blob([html],{type:'text/html'}),'Downloaded: open it and print to PDF');
 };
 $('printBtn').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Pop-up blocked');return}w.document.write(cvHTML());w.document.close();w.focus();w.print()};
 
@@ -757,11 +892,14 @@ $('cForm').onsubmit=async ev=>{
 };
 $('cIn').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();$('cForm').requestSubmit()}});
 $('cReset').onclick=()=>{if(busy||!cid)return;const old=chat;chat=[];saveChat();prop=null;$('cProp').hidden=true;renderChat();ask();toast('Conversation cleared',()=>{chat=old;saveChat();renderChat()})};
-$('cMic').onclick=()=>{
+let dictT=null;
+function micClick(t){
   if(!dict)return;
   if(listening){dict.stop().catch(()=>{});return}
-  dict.start().catch(e=>{if(e?.code==='not_granted'){$('cMic').hidden=true;toast('Dictation is off: you can still type')}});
-};
+  dictT=t;
+  dict.start().catch(e=>{if(e?.code==='not_granted'){$('cMic').hidden=$('pMic').hidden=true;toast('Dictation is off: you can still type')}});
+}
+$('cMic').onclick=()=>micClick({ta:$('cIn'),partial:$('cPartial'),btn:$('cMic')});
 $('coachBtn').onclick=()=>{if(dirty)save(true);const id=cur;location.hash='#coach';openCoach(id)};
 
 const FL={title:'Headline',s:'Situation',t:'Task',a:'Action',r:'Result',skills:'Skills'};
@@ -819,36 +957,375 @@ const P={name:'pName',headline:'pHead',email:'pEmail',phone:'pPhone',loc:'pLoc',
 function fillProf(){if(document.activeElement?.closest?.('#pf'))return;for(const[k,id]of Object.entries(P))$(id).value=profile[k]||''}
 $('pf').oninput=ev=>{if(ev.target.id==='jsonBox')return;$('pState').textContent='Unsaved changes'};
 $('pf').onsubmit=ev=>{ev.preventDefault();for(const[k,id]of Object.entries(P))profile[k]=$(id).value.trim();putProf();$('pState').textContent='Saved';toast('Profile saved')};
-$('expJson').onclick=()=>{const s=JSON.stringify({app:'starbank',version:1,profile,experiences:exps},null,2);$('jsonBox').value=s;copy(s,'Backup JSON')};
+const backupJSON=()=>JSON.stringify({app:'starbank',version:2,exportedAt:new Date().toISOString(),profile,experiences:exps,applications:apps},null,2);
+$('expJson').onclick=()=>{const s=backupJSON();$('jsonBox').value=s;copy(s,'Backup JSON')};
 $('impJson').onclick=()=>{
   try{const d=JSON.parse($('jsonBox').value);const list=Array.isArray(d)?d:d.experiences||[];let n=0;
     for(const x of list){if(!x||typeof x!=='object')continue;const e={id:String(x.id||uid()),title:String(x.title||''),role:String(x.role||''),org:String(x.org||''),start:String(x.start||''),end:String(x.end||''),s:String(x.s||x.situation||''),t:String(x.t||x.task||''),a:String(x.a||x.action||''),r:String(x.r||x.result||''),bullet:String(x.bullet||''),skills:Array.isArray(x.skills)?x.skills.map(String):splitList(x.skills),updated:Date.now()};
       const i=exps.findIndex(y=>y.id===e.id);if(i>=0)exps[i]=e;else exps.push(e);putExp(e);n++}
     if(d.profile&&typeof d.profile==='object'&&!Object.values(profile).some(Boolean)){for(const k of Object.keys(P))if(d.profile[k])profile[k]=String(d.profile[k]);putProf();fillProf()}
-    renderList();toast(`Imported ${n} experience${n===1?'':'s'}`);
+    let na=0;if(Array.isArray(d.applications))for(const a of d.applications){if(a&&a.id&&!apps.some(x=>x.id===a.id)){const c={...a,id:String(a.id)};apps.push(c);putApp(c);na++}}
+    renderList();toast(`Imported ${n} experience${n===1?'':'s'}${na?` and ${na} application${na===1?'':'s'}`:''}`);
   }catch(e){toast('That is not valid JSON')}
 };
 
+/* ---------- quick win + nudge ---------- */
+const STALE=30*864e5;
+function nudge(){
+  const n=$('nudge');if(!exps.length){n.hidden=true;return}
+  const last=Math.max(...exps.map(e=>e.created||0));
+  const days=last?Math.floor((Date.now()-last)/864e5):null;
+  const msgs=[];
+  if(days===null||days>=30)msgs.push(days===null?'Log your next win as it happens, while the numbers are fresh.':`It's been ${days} days since you added a story. Anything worth logging while the details are fresh?`);
+  const bk=+(localStorage.getItem(LK+'.bk')||0);
+  if(exps.length>5&&Date.now()-bk>14*864e5)msgs.push('No backup in the last two weeks: Profile › Back up or move your data.');
+  n.hidden=!msgs.length;n.textContent=msgs.join(' ');
+}
+$('winBtn').onclick=()=>{$('winForm').hidden=!$('winForm').hidden;if(!$('winForm').hidden){const d=new Date();$('wWhen').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;$('wWhat').focus()}};
+$('wCancel').onclick=()=>{$('winForm').hidden=true};
+$('winForm').onsubmit=async ev=>{
+  ev.preventDefault();
+  const w=$('wWhat').value.trim(),a=$('wDid').value.trim(),c=$('wChg').value.trim();
+  if(!a&&!c){toast('Say what you did or what changed');return}
+  const cur0=exps.find(e=>!e.end&&e.org)||{};
+  const e={id:uid(),title:(c||a).split(/[.,;]/)[0].slice(0,70),role:cur0.role||profile.headline?.split('|')[0]?.trim()||'',org:cur0.org||'',start:$('wWhen').value,end:$('wWhen').value,s:w,t:'',a,r:c,skills:[],src:'Quick win',bullet:'',created:Date.now(),updated:Date.now()};
+  exps.push(e);await putExp(e);
+  ['wWhat','wDid','wChg'].forEach(id=>$(id).value='');$('winForm').hidden=true;open(e.id);
+  toast('Win logged. Use the Coach to fill it out when you have 10 minutes');
+};
+
+/* ---------- story versions ---------- */
+const firstS=t=>(String(t||'').match(/^.*?[.!?](\s|$)/)||[t||''])[0].trim();
+function draftVersions(e){
+  const v30=[e.s?sentence(firstS(e.s)):'',e.a?asI(firstS(e.a)):'',e.r?resultS(firstS(e.r)):''].filter(Boolean).join(' ');
+  const v2=[e.s?sentence(e.s):'',e.t?(/^I\b/.test(e.t)?sentence(e.t):`My job was to ${soft(stripDot(e.t))}.`):'',e.a?asI(e.a):'',e.r?resultS(e.r):''].filter(Boolean).join('\n\n');
+  return{v30,v2};
+}
+$('genVer').onclick=async()=>{
+  const e=readForm();if(!e.a&&!e.r){toast('Add an action or result first');return}
+  let v=draftVersions(e);
+  if(ai){
+    $('genVer').disabled=true;$('verState').textContent='Claude is drafting…';
+    try{const r=await ai.json(`Turn this STAR story into two spoken versions for interviews and networking. Use ONLY the facts given, keep every number exactly, first person, natural spoken UK English, no jargon padding.
+"v30": about 70-80 words (30 seconds spoken): one line of context, what I did, the result.
+"v2": about 260-300 words (two minutes spoken): situation, task, actions with how I influenced people, result, and one closing line on what it shows about how I work.
+STORY: ${JSON.stringify({title:e.title,role:e.role,org:e.org,situation:e.s,task:e.t,action:e.a,result:e.r})}
+Return JSON only: {"v30":"","v2":""}`,{modelTier:'default'});
+      if(typeof r?.v30==='string'&&r.v30.trim())v={v30:r.v30.trim(),v2:typeof r.v2==='string'&&r.v2.trim()?r.v2.trim():v.v2};
+      $('verState').textContent='Drafted by Claude: check it, then Save.';
+    }catch(err){$('verState').textContent='Claude could not draft this time: built-in draft shown.'}
+    $('genVer').disabled=false;
+  }else $('verState').textContent='Draft from your STAR fields: edit, then Save.';
+  if($('fV30').value.trim()&&!confirmReplace())return;
+  $('fV30').value=v.v30;$('fV2').value=v.v2;dirty=true;$('edState').textContent='Unsaved changes';
+};
+function confirmReplace(){const old={a:$('fV30').value,b:$('fV2').value};toast('Previous versions replaced',()=>{$('fV30').value=old.a;$('fV2').value=old.b});return true}
+
+/* ---------- coverage ---------- */
+const AREAS=[
+  ['Strategy and vision',/strateg|vision|roadmap|target (data|operating)|maturity|prioriti/],
+  ['Governance, risk and regulation',/governance|gdpr|regulat|complian|polic|risk|fca|audit|steward/],
+  ['Value and commercial impact',/£|\bcost|saving|revenue|value|budget|\broi\b|efficien|business case/],
+  ['Culture, adoption and literacy',/adoption|culture|literacy|communit|change|fluency|engag/],
+  ['People leadership',/\bteam\b|mentor|coach|hired|leadership|led a team|built and led/],
+  ['Board and executive influence',/board|executive|exco|\bcio\b|\bcdo\b|sponsor|committee|senior stakeholder/],
+  ['Platforms and architecture',/architect|platform|fabric|azure|aws|snowflake|warehouse|\blake\b|data model/],
+  ['Data quality and metadata',/quality|metadata|catalog|lineage|collibra|master data|reference data/],
+  ['AI and analytics',/\bai\b|machine learning|copilot|analytics|data science|generative/],
+  ['External profile',/speak|dama|festival|conference|published|ambassador|regional/]
+];
+const strength=e=>!(e.r||'').trim()?3:hasNum(e.r)?1:2;
+function renderCoverage(){
+  const rows=AREAS.map(([name,re])=>{const hit=exps.filter(e=>re.test([e.title,e.s,e.t,e.a,e.r,(e.skills||[]).join(' ')].join(' ').toLowerCase())).sort((a,b)=>strength(a)-strength(b));return{name,hit,c:[1,2,3].map(k=>hit.filter(e=>strength(e)===k).length)}});
+  const max=Math.max(1,...rows.map(x=>x.hit.length));
+  const gaps=rows.filter(x=>!x.c[0]).map(x=>x.name),best=[...rows].sort((a,b)=>b.c[0]-a.c[0]||b.hit.length-a.hit.length)[0];
+  $('covHead').textContent=exps.length?(gaps.length?`${gaps.length} of ${rows.length} areas have no story with a measured result`:'Every area has at least one measured result'):'Coverage';
+  $('covGrid').innerHTML=(exps.length?`<p style="margin:0 0 8px">Strongest: <b>${esc(best.name)}</b>.${gaps.length?` No measured result yet: <b style="color:var(--redink)">${esc(gaps.join(', '))}</b>.`:''}</p>`:'<p class="hint">Add experiences to see coverage.</p>')+
+  rows.map(x=>`<div class="covrow ${x.c[0]?'':'gap'}"><div><h3>${esc(x.name)}</h3><span class="hint">${x.hit.length} stor${x.hit.length===1?'y':'ies'}${x.c[0]?`, ${x.c[0]} measured`:''}</span></div><div><div class="stk" aria-hidden="true">${x.c.map((n,i)=>`<i class="s${i+1}" style="width:${100*n/max}%"></i>`).join('')}</div>${x.hit.map(e=>`<button class="sb s${strength(e)}" data-id="${esc(e.id)}">${esc(e.title||'Untitled')}</button>`).join('')||'<span class="hint">No stories yet: an experience gap to plan for, not just a wording gap.</span>'}</div></div>`).join('');
+}
+$('covGrid').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;location.hash='#experiences';open(b.dataset.id)};
+
+/* ---------- tracker ---------- */
+const STAGES=['Interested','Applied','Screening','Interview','Offer','Rejected','Withdrawn'];
+$('aStage').innerHTML=STAGES.map(x=>`<option>${x}</option>`).join('');
+let curApp=null,aDirty=false,stageF=null;
+const AF={company:'aCo',role:'aRole',stage:'aStage',applied:'aDate',next:'aNext',nextDate:'aNextD',notes:'aNotes',jd:'aJd',cv:'aCv',letter:'aLet'};
+function renderApps(refill){
+  const counts=STAGES.map(st=>apps.filter(a=>(a.stage||'Interested')===st).length);
+  $('aPipe').innerHTML=STAGES.slice(0,5).map((st,i)=>`<button type="button" data-st="${st}" aria-pressed="${stageF===st}"><b>${counts[i]}</b><span>${st}</span></button>`).join('');
+  const list=[...apps].filter(a=>!stageF||(a.stage||'Interested')===stageF).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('aList').innerHTML=list.map(a=>`<li class="${a.id===curApp?'on':''}"><button data-id="${esc(a.id)}"><span class="t">${esc(a.company||'Company')}${a.role?' · '+esc(a.role):''}</span><span class="m">${esc(a.stage||'Interested')}${a.next?' · next: '+esc(a.next):''}${a.nextDate?' '+esc(new Date(a.nextDate+'T12:00').toLocaleDateString()):''}</span></button></li>`).join('')||'<li class="empty">No applications yet. Use Save to tracker in the CV builder, or add one here.</li>';
+  const wins={};apps.filter(a=>['Interview','Offer'].includes(a.stage)).forEach(a=>(a.stories||[]).forEach(id=>wins[id]=(wins[id]||0)+1));
+  const top=Object.entries(wins).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,n])=>[exps.find(e=>e.id===id),n]).filter(x=>x[0]);
+  $('aWin').innerHTML=top.length?`<h3 style="font-size:18px;margin-top:24px">Stories behind your interviews</h3><ul class="list">${top.map(([e,n])=>`<li><button data-story="${esc(e.id)}"><span class="t">${esc(e.title)}</span><span class="m">${n} application${n===1?'':'s'} reached interview or offer</span></button></li>`).join('')}</ul>`:'';
+  if(refill){const a=apps.find(x=>x.id===curApp);fillApp(a||null)}
+}
+function fillApp(a){
+  curApp=a?.id||null;aDirty=false;
+  for(const[k,id]of Object.entries(AF))$(id).value=a?.[k]||(k==='stage'?'Interested':'');
+  $('aTitle').textContent=a?`${a.company||'Application'}${a.role?' · '+a.role:''}`:'New application';
+  const st=(a?.stories||[]).map(id=>exps.find(e=>e.id===id)).filter(Boolean);
+  $('aStories').innerHTML=st.length?st.map(e=>`<span class="tag">${esc(e.title)}</span>`).join(''):'<span class="hint">None recorded</span>';
+  $('aDel').hidden=$('aLoad').hidden=!a;$('aState').textContent=a?.updated?'Last saved '+new Date(a.updated).toLocaleString():'';
+}
+$('aPipe').onclick=ev=>{const b=ev.target.closest('button[data-st]');if(!b)return;stageF=stageF===b.dataset.st?null:b.dataset.st;renderApps()};
+$('aList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;if(aDirty)saveApp(true);curApp=b.dataset.id;renderApps(true)};
+$('aWin').onclick=ev=>{const b=ev.target.closest('button[data-story]');if(!b)return;location.hash='#experiences';open(b.dataset.story)};
+$('aNew').onclick=()=>{if(aDirty)saveApp(true);fillApp(null);renderApps();$('aCo').focus()};
+$('aForm').oninput=()=>{aDirty=true;$('aState').textContent='Unsaved changes'};
+async function saveApp(quiet){
+  const old=apps.find(x=>x.id===curApp);const a=old||{id:uid(),created:Date.now(),stories:[]};
+  for(const[k,id]of Object.entries(AF))a[k]=$(id).value.trim();
+  if(!a.company&&!a.role){aDirty=false;return}
+  if(a.stage!=='Interested'&&!a.applied&&a.stage!=='Withdrawn'){const d=new Date();a.applied=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+  a.updated=Date.now();if(!old)apps.push(a);curApp=a.id;aDirty=false;renderApps(true);renderList();if(!quiet)toast('Application saved');await putApp(a);
+}
+$('aForm').onsubmit=ev=>{ev.preventDefault();saveApp()};
+$('aDel').onclick=()=>{const i=apps.findIndex(x=>x.id===curApp);if(i<0)return;const [gone]=apps.splice(i,1);rmApp(gone.id);fillApp(null);renderApps();renderList();toast('Application deleted',()=>{apps.push(gone);putApp(gone);curApp=gone.id;renderApps(true);renderList()})};
+$('aLoad').onclick=()=>{
+  if(aDirty)saveApp(true);const a=apps.find(x=>x.id===curApp);if(!a)return;
+  $('jTitle').value=a.role||'';$('jd').value=a.jd||'';$('lCo').value=a.company||'';
+  lastJD=a.jd||'';picked=new Set((a.stories||[]).filter(id=>exps.some(e=>e.id===id)));if(!picked.size)lastJD=null;
+  trackId=a.id;aiOut=null;aiLet=null;remember();location.hash='#build';
+};
+$('trkBtn').onclick=()=>{
+  const b=B(),L=LT();
+  let a=apps.find(x=>x.id===trackId)||(L.company?apps.find(x=>(x.company||'').toLowerCase()===L.company.toLowerCase()&&(x.role||'')===b.title):null);
+  if(!a){a={id:uid(),company:L.company,role:b.title,stage:'Interested',created:Date.now()};apps.push(a)}
+  a.jd=b.jd;a.stories=[...picked];a.company=a.company||L.company;a.role=a.role||b.title;
+  if(isLet())a.letter=cvText(false);else a.cv=cvText(false);
+  a.updated=Date.now();trackId=a.id;remember();putApp(a);renderList();
+  toast(`Saved ${isLet()?'letter':'CV'} to tracker: ${a.company||a.role||'application'}`);
+};
+function reuseNote(id){
+  const co=$('lCo').value.trim().toLowerCase();
+  const same=co?apps.filter(a=>a.id!==trackId&&(a.company||'').toLowerCase()===co&&(a.stories||[]).includes(id)):[];
+  if(same.length)return ` · <b style="color:var(--redink)">already used with ${esc(same[0].company)}</b>`;
+  const n=usedIn(id);return n?` · used in ${n}`:'';
+}
+
+/* ---------- evidence check ---------- */
+$('evBtn').onclick=async()=>{
+  const b=B();if(!b.jd.trim()){toast('Paste a job description first');return}if(!ai)return;
+  $('evBtn').disabled=true;$('evid').innerHTML='<p class="hint">Claude is reading the advert against your stories…</p>';
+  try{
+    const r=await ai.json(`You are a senior recruiter. From the job advert, list the 6-8 things the interview panel will really assess (not every keyword). For each, pick the candidate's single best evidence from the stories below, or null if none, and rate it: "strong" (specific action and measurable result), "partial" (relevant but no measurable result or only loosely related) or "none". Add one short note on what would make it stronger. Use only the stories given.
+JOB TITLE: ${b.title}
+ADVERT:
+${b.jd.slice(0,8000)}
+STORIES: ${JSON.stringify(exps.map(e=>({id:e.id,title:e.title,org:e.org,action:(e.a||'').slice(0,400),result:e.r||''})))}
+Return JSON only: {"items":[{"need":"","storyId":null,"rating":"strong|partial|none","note":""}]}`,{modelTier:'default'});
+    const items=Array.isArray(r?.items)?r.items.slice(0,10):[];
+    if(!items.length)throw{};
+    const t=v=>typeof v==='string'?v:'';
+    const rank={none:0,partial:1,strong:2};
+    $('evid').innerHTML=`<div class="fb"><h3 style="font-size:20px">What the panel will assess</h3><div class="scroll"><table class="stack"><thead><tr><th>Need</th><th>Best evidence</th><th>Rating</th><th>To strengthen</th></tr></thead><tbody>${items.sort((a,b)=>(rank[a.rating]??0)-(rank[b.rating]??0)).map(i=>{const e=exps.find(x=>x.id===i.storyId);const rt=['strong','partial','none'].includes(i.rating)?i.rating:'none';return `<tr><td>${esc(t(i.need))}</td><td>${e?esc(e.title):'<span class="no">No story</span>'}</td><td><span class="chip ${rt==='strong'?'ok':''}">${rt}</span></td><td>${esc(t(i.note))}</td></tr>`}).join('')}</tbody></table></div><p class="hint">Red gaps: run the Coach on the partial ones, and prepare an honest answer for the rest.</p></div>`;
+  }catch(err){$('evid').innerHTML=`<p class="hint">${err?.code==='rate_limited'?'Claude is busy: try again in a minute.':'Could not check evidence this time.'}</p>`}
+  $('evBtn').disabled=false;
+};
+
+/* ---------- Word export ---------- */
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=-1;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return(c^-1)>>>0};
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),d=enc.encode(f.text),crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length;
+  }
+  const len=cd.reduce((n,x)=>n+x.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,len,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function cvDocx(){
+  const X=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+  const run=(t,o={})=>String(t).split('\n').map((line,i)=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}${o.c?`<w:color w:val="${o.c}"/>`:''}</w:rPr>${i?'<w:br/>':''}<w:t xml:space="preserve">${X(line)}</w:t></w:r>`).join('');
+  const para=(runs,o={})=>`<w:p><w:pPr>${o.tab?'<w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs>':''}${o.border?'<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="111111"/></w:pBdr>':''}<w:spacing w:before="${o.before||0}" w:after="${o.after??80}"/>${o.ind?'<w:ind w:left="360" w:hanging="240"/>':''}</w:pPr>${runs}</w:p>`;
+  const out=[];
+  for(const el of $('cv').children){
+    if(el.classList.contains('hint'))continue;
+    const t=el.innerText.trim();if(!t)continue;
+    if(el.tagName==='H2')out.push(para(run(t,{b:1,sz:36}),{after:40}));
+    else if(el.classList.contains('hl'))out.push(para(run(t,{b:1,c:'C30025'}),{after:20}));
+    else if(el.classList.contains('ct'))out.push(para(run(t,{sz:18,c:'555555'})));
+    else if(el.tagName==='H3')out.push(para(run(t,{b:1,sz:20}),{border:1,before:240,after:100}));
+    else if(el.classList.contains('role'))out.push(para(run(el.children[0]?.innerText||'',{b:1})+(el.children[1]?.innerText?`<w:r><w:tab/></w:r>`+run(el.children[1].innerText,{sz:18,c:'555555'}):''),{tab:1,before:160,after:40}));
+    else if(el.tagName==='UL')for(const li of el.children)out.push(para(run('• '+li.innerText.trim()),{ind:1,after:60}));
+    else out.push(para(run(t),{after:isLet()?160:80}));
+  }
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="21"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`;
+  return zipStore([
+    {name:'[Content_Types].xml',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'},
+    {name:'_rels/.rels',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+    {name:'word/_rels/document.xml.rels',text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'word/document.xml',text:doc},
+    {name:'word/styles.xml',text:styles}
+  ]);
+}
+$('wordBtn').onclick=()=>saveBlob(fname().replace(/\.html$/,'.docx'),cvDocx(),'Word file saved');
+
+/* ---------- backups ---------- */
+let mcp=null;
+function bkInfo(){const t=+(localStorage.getItem(LK+'.bk')||0);$('bkState').textContent=(t?`Last backup ${new Date(t).toLocaleString()}. `:'Not backed up from this browser yet. ')+'Save the file into iCloud Drive, Dropbox or any synced folder'+(mcp?', or send a copy to Google Drive.':'.')}
+const bkName=()=>{const d=new Date();return `STAR bank backup ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`};
+$('dlJson').onclick=async()=>{await saveBlob(bkName(),new Blob([backupJSON()],{type:'application/json'}),'Backup file saved');try{localStorage.setItem(LK+'.bk',String(Date.now()))}catch(e){}bkInfo();nudge()};
+$('driveBk').onclick=async()=>{
+  if(!mcp)return;$('driveBk').disabled=true;$('bkState').textContent='Sending to Google Drive…';
+  try{
+    const res=await mcp.callTool('Google Drive','create_file',{title:bkName(),textContent:backupJSON(),contentMimeType:'application/json',disableConversionToGoogleType:true});
+    try{localStorage.setItem(LK+'.bk',String(Date.now()))}catch(e){}
+    bkInfo();const url=res?.payload?.viewUrl;
+    $('bkState').append(' Saved to Google Drive'+(typeof url==='string'&&url.startsWith('https://')?':':'.'));
+    if(typeof url==='string'&&url.startsWith('https://')){const a=document.createElement('a');a.href=url;a.textContent=' open it';a.target='_blank';a.rel='noopener';$('bkState').append(a)}
+    nudge();
+  }catch(e){
+    const m={needs_reauth:'Reconnect Google Drive in claude.ai Settings › Connectors, then try again.',server_not_connected:"Google Drive isn't connected: check claude.ai Settings › Connectors.",not_in_manifest:'Google Drive is turned off for this page.',approval_required:'Saving to Drive needs your approval: try again and allow it.',blocked_by_policy:'Google Drive saving is unavailable here.',server_unavailable:'Google Drive did not answer. It may have saved: check Drive before trying again.',upstream_error:'Google Drive did not answer. It may have saved: check Drive before trying again.'};
+    $('bkState').textContent=m[e?.code]||'Could not save to Google Drive. Use Download backup file instead.';
+  }
+  $('driveBk').disabled=false;
+};
+
+/* ---------- LinkedIn ---------- */
+function liOffline(){
+  const wins=[...exps].filter(e=>e.r&&hasNum(e.r)).sort((a,b)=>(b.end||'9999').localeCompare(a.end||'9999')).slice(0,4);
+  const about=[profile.summary||'',wins.length?'What I have delivered:\n'+wins.map(e=>'• '+autoBullet(e)).join('\n'):'',splitList(profile.skills).length?'Focus areas: '+splitList(profile.skills).slice(0,8).join(' · '):''].filter(Boolean).join('\n\n');
+  const g=new Map();for(const e of exps){if(!e.org)continue;const k=e.role+'|'+e.org;if(!g.has(k))g.set(k,{role:e.role,org:e.org,end:e.end,items:[]});g.get(k).items.push(e)}
+  const exp=[...g.values()].sort((a,b)=>(b.end||'9999').localeCompare(a.end||'9999')).map(x=>`${x.role} · ${x.org}\n${x.items.map(e=>'• '+(e.bullet||autoBullet(e))).join('\n')}`).join('\n\n');
+  return{about,exp};
+}
+const liCount=()=>{const n=$('liAbout').value.length;$('liCount').textContent=`${n.toLocaleString()} of 2,600 characters`;$('liCount').style.color=n>2600?'var(--redink)':''};
+$('liAbout').oninput=liCount;
+$('liGen').onclick=async()=>{
+  let v=liOffline();
+  if(ai){
+    $('liGen').disabled=true;$('liState').textContent='Claude is writing…';
+    try{const r=await ai.json(`Write LinkedIn profile text for this person using ONLY the facts in their profile and stories. Keep every number exactly. First person, confident, plain UK English, no buzzword stacks or emoji.
+"about": 1,600-2,200 characters. Open with a hook about the value they bring, then 3-4 short proof points (each with a result where the stories give one), then what they focus on now, then one line inviting contact.
+"roles": for each role with stories, 2-4 short achievement lines starting with a verb.
+PROFILE: ${JSON.stringify({name:profile.name,headline:profile.headline,summary:profile.summary,skills:profile.skills})}
+STORIES: ${JSON.stringify(exps.map(e=>({role:e.role,org:e.org,end:e.end,title:e.title,action:e.a,result:e.r})))}
+Return JSON only: {"about":"","roles":[{"role":"","org":"","lines":[""]}]}`,{modelTier:'default'});
+      if(typeof r?.about==='string'&&r.about.trim()){v.about=r.about.trim();if(Array.isArray(r.roles)&&r.roles.length)v.exp=r.roles.map(x=>`${String(x.role||'')} · ${String(x.org||'')}\n${(Array.isArray(x.lines)?x.lines:[]).map(l=>'• '+String(l)).join('\n')}`).join('\n\n')}
+      $('liState').textContent='Written by Claude: check every claim.';
+    }catch(e){$('liState').textContent='Claude could not write this time: built-in draft shown.'}
+    $('liGen').disabled=false;
+  }else $('liState').textContent='Draft from your profile and stories.';
+  $('liAbout').value=v.about;$('liExp').value=v.exp;liCount();
+};
+$('liCopyA').onclick=()=>copy($('liAbout').value,'About text');
+$('liCopyE').onclick=()=>copy($('liExp').value,'Experience text');
+
+/* ---------- interview practice ---------- */
+const STDQ=['Tell me about a time you drove adoption of a new data or AI capability against resistance.','How did you secure executive or board sponsorship for a data initiative?','Give an example of translating a complex technical risk into business terms for senior leaders.','Tell me about a governance framework you introduced. How did you get people to follow it?','Describe a time you built or turned around a team.','How have you made sure AI is used responsibly in a regulated environment?','Tell me about prioritising competing data initiatives with limited budget.','Give an example of delivering measurable business value from data.','Describe a programme that did not go to plan. What did you do?','How have you improved data quality, and how did you measure it?','How have you built data literacy across an organisation?','Tell me about a difficult stakeholder and how you won them over.'];
+let pq={src:'std',items:STDQ.map((q,i)=>({id:'std'+i,q}))},pa={},qcur=null,tStart=0,tTick=null;
+try{const x=JSON.parse(localStorage.getItem(LK+'.pq')||'null');if(x&&Array.isArray(x.items)&&x.items.length)pq=x;pa=JSON.parse(localStorage.getItem(LK+'.pa')||'{}')||{}}catch(e){}
+const savePQ=()=>{try{localStorage.setItem(LK+'.pq',JSON.stringify(pq));localStorage.setItem(LK+'.pa',JSON.stringify(pa))}catch(e){}};
+function renderQs(){
+  const t=B().title;
+  $('pJob').textContent=pq.src==='job'?`Questions for ${pq.job||'this job'}.`:`Standard data leadership questions.${t?` Or generate questions for ${t}.`:''}`;
+  $('qList').innerHTML=pq.items.map(x=>{const a=pa[x.id];return `<li class="${x.id===qcur?'on':''}"><button data-id="${esc(x.id)}"><span class="t" style="font-weight:600">${esc(x.q)}</span><span class="m">${a?`Practised · ${a.score?a.score+'/5':'feedback saved'}`:'Not practised'}</span></button></li>`}).join('');
+}
+function suggest(q){
+  const qw=new Set(words(q+' '+B().jd.slice(0,600)).map(stem));
+  return exps.map(e=>{const tw=words(textOf(e)+' '+(e.skills||[]).join(' ')).map(stem);let sc=0;for(const w of new Set(tw))if(qw.has(w))sc++;sc+=(strength(e)===1?3:strength(e)===2?1:0);return{e,sc}}).sort((a,b)=>b.sc-a.sc);
+}
+function openQ(id){
+  qcur=id;const x=pq.items.find(i=>i.id===id);if(!x)return;
+  $('qText').textContent=x.q;
+  const ranked=suggest(x.q),prev=pa[id];
+  $('qStory').innerHTML=ranked.map((r,i)=>`<option value="${esc(r.e.id)}">${i<3?'Suggested: ':''}${esc(r.e.title||'Untitled')}</option>`).join('');
+  if(prev?.story&&exps.some(e=>e.id===prev.story))$('qStory').value=prev.story;
+  notes();$('pAns').value=prev?.ans||'';$('pOut').innerHTML=prev?.fb||'';stopTimer();$('pTimer').textContent='0:00';renderQs();
+}
+function notes(){const e=exps.find(x=>x.id===$('qStory').value);$('qNotesBody').textContent=e?(e.v2m||[e.s&&'S: '+e.s,e.t&&'T: '+e.t,e.a&&'A: '+e.a,'R: '+(e.r||'(no result yet: worth fixing before the interview)')].filter(Boolean).join('\n\n')):''}
+$('qStory').onchange=notes;
+$('qList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(b)openQ(b.dataset.id)};
+$('qStd').onclick=()=>{pq={src:'std',items:STDQ.map((q,i)=>({id:'std'+i,q}))};savePQ();openQ(pq.items[0].id)};
+$('qGen').onclick=async()=>{
+  const b=B();if(!b.jd.trim()){toast('Paste the job description in Build a CV first');return}if(!ai)return;
+  $('qGen').disabled=true;$('pJob').textContent='Claude is preparing questions…';
+  try{const r=await ai.json(`You are on the interview panel for this role. Write the 10 competency and scenario questions you would most likely ask, mixing behavioural ("Tell me about a time...") with role-specific scenarios. Short, natural wording.
+JOB TITLE: ${b.title}
+ADVERT:
+${b.jd.slice(0,8000)}
+Return JSON only: {"questions":[""]}`,{modelTier:'default'});
+    const qs=(Array.isArray(r?.questions)?r.questions:[]).filter(q=>typeof q==='string'&&q.trim()).slice(0,12);
+    if(!qs.length)throw{};
+    const k=uid();pq={src:'job',job:b.title||'this job',items:qs.map((q,i)=>({id:k+i,q:q.trim()}))};savePQ();openQ(pq.items[0].id);
+  }catch(e){toast(e?.code==='rate_limited'?'Claude is busy: try again in a minute':'Could not generate questions');renderQs()}
+  $('qGen').disabled=false;
+};
+$('pNext').onclick=()=>{const i=pq.items.findIndex(x=>x.id===qcur);const n=pq.items[(i+1)%pq.items.length];if(n)openQ(n.id)};
+function startTimer(){if(tTick)return;tStart=Date.now();tTick=setInterval(()=>{const s=Math.floor((Date.now()-tStart)/1000);$('pTimer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('pTimer').style.color=s>150?'var(--redink)':''},500)}
+function stopTimer(){clearInterval(tTick);tTick=null}
+$('pAns').addEventListener('input',()=>{if($('pAns').value.trim())startTimer()});
+$('pMic').onclick=()=>micClick({ta:$('pAns'),partial:$('pPartial'),btn:$('pMic')});
+function checks(ans){
+  const w=ans.split(/\s+/).filter(Boolean).length,mins=w/140,I=(ans.match(/\b(I|my|I've|I'd)\b/g)||[]).length,we=(ans.match(/\b(we|our|us)\b/gi)||[]).length;
+  const tail=ans.slice(Math.floor(ans.length*0.6));
+  return[
+    [w>=150&&w<=380,`About ${mins>=1?Math.floor(mins)+" min "+Math.round((mins%1)*60)+" sec":Math.max(5,Math.round(mins*60))+" seconds"} spoken (${w} words). Aim for 90 seconds to 2½ minutes.`],
+    [I>=we,`"I" ${I} times, "we/our" ${we} times. ${I>=we?'Good ownership.':'Say what you did, not just the team.'}`],
+    [hasNum(ans),hasNum(ans)?'Includes a number.':'No numbers: add one measurable result, even "about" or a range.'],
+    [/result|outcome|which meant|so that|led to|saved|reduced|increased|approved|adopted/i.test(tail)||hasNum(tail),'Ends on the result.']
+  ];
+}
+$('pFb').onclick=async()=>{
+  const ans=$('pAns').value.trim();if(!ans){toast('Answer the question first');return}
+  if(listening&&dict){try{await dict.stop()}catch(e){}}
+  stopTimer();
+  const x=pq.items.find(i=>i.id===qcur);if(!x)return;
+  const ck=checks(ans);
+  let html=`<div class="fb"><h3 style="font-size:20px">Quick checks</h3><ul>${ck.map(([ok,t])=>`<li class="${ok?'ok':'no'}">${ok?'✓':'✗'} ${esc(t)}</li>`).join('')}</ul></div>`;
+  $('pOut').innerHTML=html+(ai?'<p class="hint">Claude is reviewing your answer…</p>':'');
+  let score=null;
+  if(ai){
+    const e=exps.find(y=>y.id===$('qStory').value);
+    try{const r=await ai.json(`You are an experienced interviewer for senior data and AI leadership roles. Assess this spoken answer. Be specific and kind but direct. Judge: relevance to the question, clear STAR structure, personal ownership, measurable result, executive presence, and length (90-150 seconds is ideal).
+QUESTION: ${x.q}
+JOB: ${B().title||'(not given)'}
+CANDIDATE'S STORY NOTES (for fact-checking only): ${e?JSON.stringify({situation:e.s,task:e.t,action:e.a,result:e.r}):'none'}
+ANSWER:
+${ans.slice(0,6000)}
+Return JSON only: {"score":1-5,"verdict":"one sentence","strengths":["max 3"],"improve":["max 3, each a concrete fix"],"followUps":["2 probing follow-up questions the panel might ask"]}`,{modelTier:'default'});
+      const L=a=>(Array.isArray(a)?a:[]).filter(v=>typeof v==='string').slice(0,3);
+      score=Number.isFinite(+r?.score)?Math.max(1,Math.min(5,Math.round(+r.score))):null;
+      html+=`<div class="fb"><div class="bar"><span class="score">${score??'–'}/5</span><span>${esc(typeof r?.verdict==='string'?r.verdict:'')}</span></div>${L(r?.strengths).length?`<h3 style="font-size:17px;margin-top:12px">Working well</h3><ul>${L(r.strengths).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}${L(r?.improve).length?`<h3 style="font-size:17px">Improve</h3><ul>${L(r.improve).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}${L(r?.followUps).length?`<h3 style="font-size:17px">Be ready for</h3><ul>${L(r.followUps).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}</div>`;
+    }catch(err){html+=`<p class="hint">${err?.code==='rate_limited'?'Claude is busy: try again in a minute.':'Claude could not review this time.'}</p>`}
+  }
+  $('pOut').innerHTML=html;
+  pa[qcur]={ans,story:$('qStory').value,score,fb:html,at:Date.now()};savePQ();renderQs();
+};
+
 /* ---------- routing ---------- */
-const route=()=>({'#build':'build','#letter':'build','#profile':'profile','#coach':'coach'}[location.hash]||'exp');
+const route=()=>({'#build':'build','#letter':'build','#profile':'profile','#coach':'coach','#coverage':'coverage','#practice':'practice','#tracker':'tracker'}[location.hash]||'exp');
 function show(){
   const r=route();
-  $('vExp').hidden=r!=='exp';$('vCoach').hidden=r!=='coach';$('vBuild').hidden=r!=='build';$('vProf').hidden=r!=='profile';
+  $('vExp').hidden=r!=='exp';$('vCoach').hidden=r!=='coach';$('vCov').hidden=r!=='coverage';$('vPrac').hidden=r!=='practice';$('vTrack').hidden=r!=='tracker';$('vBuild').hidden=r!=='build';$('vProf').hidden=r!=='profile';
   const cur2=isLet()?'letter':r;
-  [['navExp','exp'],['navCoach','coach'],['navBuild','build'],['navLet','letter'],['navProf','profile']].forEach(([id,k])=>k===cur2?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
+  [['navExp','exp'],['navCoach','coach'],['navCov','coverage'],['navPrac','practice'],['navTrack','tracker'],['navBuild','build'],['navLet','letter'],['navProf','profile']].forEach(([id,k])=>k===cur2?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
   if(r!=='exp'&&dirty)save(true);
   $('letOpts').hidden=!isLet();$('cvOpts').hidden=isLet();
   $('aiBtn').textContent=isLet()?'Write with Claude':'Tailor wording with Claude';$('aiStatus').textContent='';$('wc').textContent='';
   $('vBuild').querySelector('h2').textContent=isLet()?'Letter for a job':'Match to a job';
   if(r==='build')build();
+  if(r==='coverage')renderCoverage();
+  if(r==='practice'){if(!qcur||!pq.items.some(x=>x.id===qcur))openQ(pq.items[0].id);else renderQs()}
+  if(r==='tracker')renderApps(!aDirty);
+  if(r!=='tracker'&&aDirty)saveApp(true);
+  if(r==='profile')bkInfo();
   if(r==='coach'){if(!story()){const top=[...exps].sort((a,b)=>gapW(b)-gapW(a))[0];top?openCoach(top.id):renderStory()}else{renderGaps();renderStory()}
     $('cMode').textContent=ai?'':'Using built-in questions';}
 }
 addEventListener('hashchange',show);
 
 /* ---------- boot ---------- */
-loadLocal();
-try{const j=JSON.parse(localStorage.getItem(LK+'.job')||'null');if(j){$('jTitle').value=j.title||'';$('jd').value=j.jd||'';$('oMax').value=String(j.max||5);$('oFmt').value=j.fmt||'ar';const l=j.letter||{};$('lCo').value=l.company||'';$('lMgr').value=l.manager||'';$('lWhy').value=l.why||'';$('lTone').value=l.tone||'confident';$('lN').value=String(l.n||2);$('lLen').value=l.len||'full';$('lGap').checked=!!l.gap}}catch(e){}
+loadLocal();loadApps();
+try{const j=JSON.parse(localStorage.getItem(LK+'.job')||'null');if(j){$('jTitle').value=j.title||'';$('jd').value=j.jd||'';$('oMax').value=String(j.max||5);$('oFmt').value=j.fmt||'ar';const l=j.letter||{};$('lCo').value=l.company||'';$('lMgr').value=l.manager||'';$('lWhy').value=l.why||'';$('lTone').value=l.tone||'confident';$('lN').value=String(l.n||2);$('lLen').value=l.len||'full';$('lGap').checked=!!l.gap;trackId=j.trackId||null}}catch(e){}
 fillProf();renderList();
 if(exps.length)open([...exps].sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id);else open(uid());
 show();
@@ -856,12 +1333,13 @@ const inArtifact=!!window.claude?.use;
 if(!inArtifact)$('printBtn').hidden=false;
 connect();
 if(inArtifact){
-  claude.use('sample').then(s=>{if(s){ai=s;$('aiBtn').hidden=false;if(route()==='coach'){$('cMode').textContent='';if(cid&&chat.length===1&&chat[0].f&&!busy){chat=[];saveChat();ask()}}}}).catch(()=>{});
-  claude.use('dictation').then(d=>{if(!d)return;dict=d;$('cMic').hidden=false;
-    d.onPartial(({text})=>{$('cPartial').textContent=text||''});
-    d.onFinal(({text})=>{const v=$('cIn').value;$('cIn').value=(v&&!/\s$/.test(v)?v+' ':v)+(text||'');$('cPartial').textContent=''});
-    d.onState(({state})=>{listening=state==='listening';$('cMic').textContent=listening?'Stop dictating':'Dictate';$('cMic').classList.toggle('pri',listening)});
+  claude.use('sample').then(s=>{if(s){ai=s;$('aiBtn').hidden=$('evBtn').hidden=$('qGen').hidden=false;if(route()==='coach'){$('cMode').textContent='';if(cid&&chat.length===1&&chat[0].f&&!busy){chat=[];saveChat();ask()}}}}).catch(()=>{});
+  claude.use('dictation').then(d=>{if(!d)return;dict=d;$('cMic').hidden=$('pMic').hidden=false;
+    d.onPartial(({text})=>{if(dictT)dictT.partial.textContent=text||''});
+    d.onFinal(({text})=>{if(!dictT)return;const ta=dictT.ta,v=ta.value;ta.value=(v&&!/\s$/.test(v)?v+' ':v)+(text||'');dictT.partial.textContent='';ta.dispatchEvent(new Event('input',{bubbles:true}))});
+    d.onState(({state})=>{listening=state==='listening';for(const b of [$('cMic'),$('pMic')]){const on=listening&&dictT?.btn===b;b.textContent=on?'Stop dictating':'Dictate';b.classList.toggle('pri',on)}if(listening&&dictT?.btn===$('pMic'))startTimer()});
   }).catch(()=>{});
+  claude.use('mcp').then(m=>{if(!m)return;mcp=m;$('driveBk').hidden=false;bkInfo()}).catch(()=>{});
   claude.use('downloads').then(d=>{dl=d;if(!d)$('dlBtn').hidden=true}).catch(()=>{});
 }
 }
