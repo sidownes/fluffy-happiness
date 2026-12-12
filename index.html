@@ -278,10 +278,33 @@ async function connect(){
       renderList();if(cur&&!dirty){const f=exps.find(e=>e.id===cur);if(f)fill(f)}
       if(route()==='build')build();
     },()=>{clearTimeout(timer);$('sync').textContent='Offline: saved in this browser'});
+    pullInbox(u);
     profDoc().onSnapshot(s=>{
       if(s.exists){profile={...s.data()};saveLocal();fillProf();if(route()==='build')renderDoc()}
       else if(!s.metadata?.fromCache&&Object.keys(profile).length)putProf();
     },()=>{});
+  }catch(e){}
+}
+
+/* Claude can drop drafted stories into an owner-only inbox; move them into the private store, then clear it */
+async function pullInbox(u){
+  try{
+    if(!(await u.isOwner()))return;
+    const snap=await db.collection('inbox').get();
+    if(!snap.docs.length)return;
+    let n=0;
+    for(const d of snap.docs){
+      const x={...d.data()},path='inbox/'+d.id;
+      if(d.id==='_profile'){
+        let ch=false;for(const k of Object.keys(P))if(x[k]&&!profile[k]){profile[k]=String(x[k]);ch=true}
+        if(ch){await putProf();fillProf()}
+      }else if(x&&x.id&&!exps.some(e=>e.id===x.id)){
+        const e={id:String(x.id),title:String(x.title||''),role:String(x.role||''),org:String(x.org||''),start:String(x.start||''),end:String(x.end||''),s:String(x.s||''),t:String(x.t||''),a:String(x.a||''),r:String(x.r||''),bullet:String(x.bullet||''),skills:Array.isArray(x.skills)?x.skills.map(String):[],src:String(x.src||''),updated:Date.now()};
+        exps.push(e);await putExp(e);n++;
+      }
+      await db.doc(path).delete().catch(()=>{});
+    }
+    if(n){renderList();toast(`Added ${n} draft experience${n===1?'':'s'} from Claude: review each one`)}
   }catch(e){}
 }
 
@@ -315,7 +338,7 @@ function renderList(){
   const sorted=[...exps].sort((a,b)=>(b.end||'9999').localeCompare(a.end||'9999')||(b.start||'').localeCompare(a.start||''));
   const shown=sorted.filter(e=>!q||JSON.stringify(e).toLowerCase().includes(q));
   $('expEmpty').hidden=exps.length>0;
-  $('expList').innerHTML=shown.map(e=>`<li class="${e.id===cur?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · ')||'No role yet')}<span class="dots" aria-label="STAR sections filled: ${filled(e).filter(Boolean).length} of 4">${filled(e).map(f=>`<i class="${f?'f':''}"></i>`).join('')}</span>${e.example?' · example':''}</span></button></li>`).join('')
+  $('expList').innerHTML=shown.map(e=>`<li class="${e.id===cur?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · ')||'No role yet')}<span class="dots" aria-label="STAR sections filled: ${filled(e).filter(Boolean).length} of 4">${filled(e).map(f=>`<i class="${f?'f':''}"></i>`).join('')}</span>${e.example?' · example':''}${e.src?' · from '+esc(e.src):''}${!(e.r||'').trim()?' · <b>needs a result</b>':''}</span></button></li>`).join('')
     +(exps.length&&!shown.length?'<li class="empty">Nothing matches that search.</li>':'');
 }
 $('expList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;if(dirty&&!confirmLeave())return;open(b.dataset.id)};
@@ -336,7 +359,7 @@ $('ed').oninput=()=>{dirty=true;$('edState').textContent='Unsaved changes';live(
 async function save(quiet){
   const e=readForm();if(!e.title&&!e.a&&!e.r){dirty=false;return}
   if(!e.title)e.title=(e.a||e.r).split(/[.,;]/)[0].slice(0,70);
-  const old=exps.find(x=>x.id===e.id);if(old?.example)e.example=true;
+  const old=exps.find(x=>x.id===e.id);if(old?.example)e.example=true;if(old?.src)e.src=old.src;
   e.updated=Date.now();
   if(old)Object.assign(old,e);else exps.push(e);
   dirty=false;fill(e);renderList();if(!quiet)toast('Saved');await putExp(e);
