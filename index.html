@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STAR experience bank</title>
-<meta name="claude:search" content="A personal library of career experiences written in STAR format (situation, task, action, result) that builds a tailored CV for each job application. Paste a job description, see which experiences match its keywords and which gaps remain, pick the strongest stories, and get a ready-to-copy CV. Clean Swiss-style layout in black, white and signal red; also known as a resume builder, achievement log or brag document.">
+<meta name="claude:search" content="A personal library of career experiences written in STAR format (situation, task, action, result) that builds a tailored CV for each job application. Paste a job description, see which experiences match its keywords and which gaps remain, pick the strongest stories, and get a ready-to-copy CV and a matching cover letter built from the same stories. Clean Swiss-style layout in black, white and signal red; also known as a resume builder, achievement log or brag document.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
@@ -33,7 +33,7 @@ nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;color:var(-
 nav a[aria-current=page]{border-color:var(--red)}
 #sync{margin-left:auto;font-size:13px;color:var(--mut);padding-bottom:14px}
 main{padding:0 max(4vw,16px) 48px;max-width:1400px}
-section[hidden]{display:none}
+[hidden]{display:none!important}
 .cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 40px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 .side{padding-top:24px}
@@ -103,6 +103,7 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
   <nav aria-label="Views">
     <a href="#experiences" id="navExp">Experiences</a>
     <a href="#build" id="navBuild">Build a CV</a>
+    <a href="#letter" id="navLet">Cover letter</a>
     <a href="#profile" id="navProf">Profile</a>
   </nav>
   <div id="sync">Saved in this browser</div>
@@ -163,14 +164,28 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <input id="jTitle" placeholder="e.g. Head of Data Governance">
       <label for="jd">Job description</label>
       <textarea id="jd" style="min-height:200px" placeholder="Paste the advert or person specification here"></textarea>
-      <div class="opts">
+      <div id="letOpts" hidden>
+        <div class="opts">
+          <div><label for="lCo">Company</label><input id="lCo" placeholder="e.g. Contoso Bank"></div>
+          <div><label for="lMgr">Hiring manager</label><input id="lMgr" placeholder="Name, if you know it"></div>
+        </div>
+        <label for="lWhy">Why this company? (optional)</label>
+        <textarea id="lWhy" style="min-height:64px" placeholder="One honest line, e.g. Your move to a single customer view is exactly the kind of programme I want to lead."></textarea>
+        <div class="opts">
+          <div><label for="lTone">Tone</label><select id="lTone"><option value="confident">Confident</option><option value="warm">Warm</option><option value="formal">Formal</option></select></div>
+          <div><label for="lN">Stories in letter</label><select id="lN"><option selected>2</option><option>3</option><option>4</option></select></div>
+          <div><label for="lLen">Story detail</label><select id="lLen"><option value="full">Full STAR</option><option value="short">Action + result</option></select></div>
+        </div>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px"><input type="checkbox" id="lGap" style="width:22px;height:22px;min-height:0;accent-color:var(--red)"> Acknowledge my biggest gap honestly</label>
+      </div>
+      <div class="opts" id="cvOpts">
         <div><label for="oMax">Experiences to use</label><select id="oMax"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option value="99">All selected</option></select></div>
         <div><label for="oFmt">Bullet style</label><select id="oFmt"><option value="ar">Action → Result</option><option value="star">Full STAR</option><option value="custom">My CV bullet</option></select></div>
       </div>
       <div class="kpis" id="kpis"></div>
       <div id="kw"></div>
       <ul class="rank" id="rank"></ul>
-      <p class="hint">Tick or untick to choose which stories go in. Highest match is picked automatically when you change the job description.</p>
+      <p class="hint">Tick or untick to choose which stories go in (the letter uses the highest-scoring ticked ones). Highest match is picked automatically when you change the job description.</p>
     </div>
     <div>
       <div class="bar" style="padding-top:24px">
@@ -181,7 +196,7 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
         <button id="printBtn" hidden>Print / PDF</button>
         <span id="aiStatus" role="status"></span>
       </div>
-      <p class="note">Click any text in the CV to tweak it before copying. Edits here don’t change your saved experiences.</p>
+      <p class="note"><span id="wc"></span>Click any text to tweak it before copying. Edits here don’t change your saved experiences.</p>
       <div class="paperwrap"><article class="paper" id="cv"></article></div>
     </div>
   </div>
@@ -264,7 +279,7 @@ async function connect(){
       if(route()==='build')build();
     },()=>{clearTimeout(timer);$('sync').textContent='Offline: saved in this browser'});
     profDoc().onSnapshot(s=>{
-      if(s.exists){profile={...s.data()};saveLocal();fillProf();if(route()==='build')renderCV()}
+      if(s.exists){profile={...s.data()};saveLocal();fillProf();if(route()==='build')renderDoc()}
       else if(!s.metadata?.fromCache&&Object.keys(profile).length)putProf();
     },()=>{});
   }catch(e){}
@@ -380,13 +395,15 @@ function score(e,terms){
 }
 
 /* ---------- build view ---------- */
-let picked=new Set(),lastJD=null,ai=null,aiOut=null;
+let picked=new Set(),lastJD=null,ai=null,aiOut=null,aiLet=null,lastScored=[],lastTerms=[],lastCovered=new Set();
+const isLet=()=>location.hash==='#letter';
+const LT=()=>({company:$('lCo').value.trim(),manager:$('lMgr').value.trim(),why:$('lWhy').value.trim(),tone:$('lTone').value,n:+$('lN').value,len:$('lLen').value,gap:$('lGap').checked});
 const B=()=>({title:$('jTitle').value.trim(),jd:$('jd').value,max:+$('oMax').value,fmt:$('oFmt').value});
-function remember(){try{localStorage.setItem(LK+'.job',JSON.stringify(B()))}catch(e){}}
+function remember(){try{localStorage.setItem(LK+'.job',JSON.stringify({...B(),letter:LT()}))}catch(e){}}
 function build(){
   const b=B(),terms=jobTerms(b.jd);
   const scored=exps.map(e=>({e,...score(e,terms)})).sort((x,y)=>y.s-x.s||(y.e.end||'9999').localeCompare(x.e.end||'9999'));
-  if(b.jd!==lastJD){lastJD=b.jd;aiOut=null;picked=new Set(scored.slice(0,Math.min(b.max,scored.length)).map(x=>x.e.id))}
+  if(b.jd!==lastJD){lastJD=b.jd;aiOut=null;aiLet=null;picked=new Set(scored.slice(0,Math.min(b.max,scored.length)).map(x=>x.e.id))}
   const covered=new Set(scored.filter(x=>picked.has(x.e.id)).flatMap(x=>x.hits));
   const pskill=splitList(profile.skills).map(s=>s.toLowerCase());
   terms.forEach(t=>{if(pskill.some(s=>s.includes(t.k)||t.k.includes(s)))covered.add(t.k)});
@@ -394,10 +411,14 @@ function build(){
   $('kpis').innerHTML=`<div><b>${terms.length?pct+'%':'–'}</b><span>keywords covered</span></div><div><b>${picked.size}</b><span>stories chosen</span></div><div><b>${exps.length}</b><span>in your bank</span></div>`;
   $('kw').innerHTML=terms.length?`<label>Keywords from the advert</label><div class="tags">${terms.map(t=>`<span class="tag ${covered.has(t.k)?'hit':'miss'}">${esc(t.k)}</span>`).join('')}</div><p class="hint">Black: covered by your chosen stories or core skills. Red outline: a gap to fill or address in your cover letter.</p>`:'<p class="hint" style="margin-top:16px">Paste a job description to rank your experiences against it.</p>';
   $('rank').innerHTML=scored.map(x=>`<li><input type="checkbox" data-id="${esc(x.e.id)}" ${picked.has(x.e.id)?'checked':''} aria-label="Include ${esc(x.e.title)}"><div><b>${esc(x.e.title||'Untitled')}</b><div class="hint" style="margin:0">${esc([x.e.role,x.e.org].filter(Boolean).join(' · '))}</div>${terms.length?`<div class="meter"><i style="width:${x.s}%"></i></div>`:''}</div><span class="sc">${terms.length?x.s:''}</span></li>`).join('')||'<li class="empty" style="display:block">Add experiences first.</li>';
-  renderCV();
+  lastScored=scored;lastTerms=terms;lastCovered=covered;
+  renderDoc();
 }
-$('rank').onchange=ev=>{const c=ev.target;if(!c.dataset.id)return;c.checked?picked.add(c.dataset.id):picked.delete(c.dataset.id);aiOut=null;build()};
+const renderDoc=()=>isLet()?renderLetter():renderCV();
+$('rank').onchange=ev=>{const c=ev.target;if(!c.dataset.id)return;c.checked?picked.add(c.dataset.id):picked.delete(c.dataset.id);aiOut=null;aiLet=null;build()};
 ['jTitle','jd'].forEach(id=>$(id).addEventListener('input',()=>{remember();clearTimeout(build.t);build.t=setTimeout(build,250)}));
+['lCo','lMgr','lWhy'].forEach(id=>$(id).addEventListener('input',()=>{remember();aiLet=null;clearTimeout(build.t);build.t=setTimeout(renderDoc,250)}));
+['lTone','lN','lLen','lGap'].forEach(id=>$(id).onchange=()=>{remember();aiLet=null;renderDoc()});
 ['oMax','oFmt'].forEach(id=>$(id).onchange=()=>{remember();if(id==='oMax')lastJD=null;build()});
 
 function cvModel(){
@@ -422,9 +443,76 @@ function renderCV(){
   if(!profile.name)$('cv').insertAdjacentHTML('afterbegin','<p class="hint" style="color:#666">Fill in your Profile tab to add your name, contacts and summary.</p>');
 }
 
+/* ---------- cover letter ---------- */
+const phrase=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const soft=s=>/^[A-Z][a-z]/.test(s||'')?lower1(s):(s||'');
+const stripDot=s=>String(s||'').trim().replace(/[.!?]+$/,'');
+const nice=k=>{const m=String($('jd').value).match(new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i'));const t=m?m[0]:k;return /[A-Z]/.test(t.slice(1))||/^[A-Z]{2,}/.test(t)||(/^[A-Z]/.test(t)&&m&&m.index>0&&!/[.!?]\s*$/.test($('jd').value.slice(0,m.index)))?t:t.toLowerCase()};
+const strong=k=>{const n=nice(k);return k.includes(' ')||/^[A-Z]{2,}/.test(n)||k.length>=7||(n!==k&&k.length>=5)};
+const pickHits=a=>a.filter(strong).map(nice);
+const VERB=/^(cut|led|grew|won|built|saved|ran|set|made|drove|took|beat|hit|got|sold|wrote|retired|[a-z]+ed)\b/i;
+const resultS=r=>{r=stripDot(r);return VERB.test(r)?`As a result, I ${soft(r)}.`:`As a result, ${soft(r)}.`};
+const asI=s=>{s=stripDot(s);if(!s)return'';return /^(I|I'm|I've|We|My)\b/.test(s)?s+'.':'I '+soft(s)+'.'};
+let prevOrg=null;
+function storyPara(x,i,L){
+  const e=x.e,org=e.org;
+  const lead=org&&prevOrg===org?`Also at ${org}`:[org?`At ${org}`:'In a recent role',org?`In my time at ${org}`:'In another role',org?`Earlier, at ${org}`:'Earlier in my career',org?`While at ${org}`:'Similarly'][i%4];
+  prevOrg=org;
+  const parts=[];
+  if(L.len==='full'){
+    if(e.s)parts.push(`${lead}, ${soft(stripDot(e.s))}.`);
+    if(e.t)parts.push(/^I\b/.test(e.t)?sentence(e.t):`My brief was to ${soft(stripDot(e.t))}.`);
+    if(e.a)parts.push(asI(e.a));
+  }else if(e.a)parts.push(`${lead}, ${/^I\b/.test(e.a)?stripDot(e.a):'I '+soft(stripDot(e.a))}.`);
+  if(e.r)parts.push(resultS(e.r));
+  if(!parts.length)parts.push(`${lead}, I ${soft(stripDot(e.title))}.`);
+  const h=pickHits(x.hits).slice(0,2);
+  if(h.length)parts.push([`That is the same ${phrase(h)} experience this role calls for.`,`It is directly relevant to the ${phrase(h)} focus of this role.`,`I would bring the same approach to ${phrase(h)} at ${L.company||'your organisation'}.`][i%3]);
+  return parts.join(' ');
+}
+function letterModel(){
+  const b=B(),L=LT(),role=b.title||'advertised',co=L.company||'your organisation';
+  const stories=lastScored.filter(x=>picked.has(x.e.id)).slice(0,L.n);
+  const hits=pickHits(lastTerms.filter(t=>lastCovered.has(t.k)).map(t=>t.k)).slice(0,3);
+  const gaps=pickHits(lastTerms.filter(t=>!lastCovered.has(t.k)).map(t=>t.k)).slice(0,2);
+  prevOrg=null;
+  let sum=stripDot((String(profile.summary||'').match(/^.*?[.!?](\s|$)/)||[profile.summary||''])[0]);
+  if(sum&&!/^(I|I'm|I've|My|With|Over|For|Having|As)\b/.test(sum))sum=`In short, I am ${/^[aeiou]/i.test(sum)?'an':'a'} ${soft(sum)}`;
+  const open={
+    confident:`I am applying for the ${role} role at ${co}${hits.length?` because it sits squarely in what I do best: ${phrase(hits)}`:''}.`,
+    warm:`I was delighted to see the ${role} role at ${co}${hits.length?`, as it brings together the things I enjoy most in my work: ${phrase(hits)}`:''}.`,
+    formal:`I am writing to apply for the position of ${role} at ${co}${hits.length?`. My experience spans ${phrase(hits)}`:''}.`
+  }[L.tone];
+  const p1=[open,L.why?sentence(L.why):'',sum?sentence(sum):'',stories.length?`${['Two','Three','Four'][stories.length-2]||'One'} examples show what I would bring.`.replace('One examples show','One example shows'):''].filter(Boolean).join(' ');
+  const body=stories.map((x,i)=>storyPara(x,i,L));
+  if(L.gap&&gaps.length)body.push(`I will be candid that ${phrase(gaps)} ${gaps.length>1?'are':'is'} an area where my hands-on experience is lighter than in the work above. It is one I am actively keen to grow, and the examples above show how quickly I get to grips with new problems.`);
+  const close={
+    confident:`I would welcome the chance to discuss how I could deliver similar results for ${co}. Thank you for considering my application.`,
+    warm:`Thank you for taking the time to read my application. I would love the opportunity to talk about how I could contribute to ${co}.`,
+    formal:`Thank you for considering my application. I would welcome the opportunity to discuss my suitability for the role at your convenience.`
+  }[L.tone];
+  return{L,role:b.title,paras:aiLet||[p1,...body],close:aiLet?'':close,greet:`Dear ${L.manager||'Hiring Manager'},`,sign:L.manager?'Yours sincerely,':'Yours faithfully,'};
+}
+function renderLetter(){
+  const m=letterModel(),ce='contenteditable="true" spellcheck="true"';
+  const contact=[profile.email,profile.phone,profile.loc,profile.link].filter(Boolean);
+  const date=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  $('cv').innerHTML=`<h2 ${ce}>${esc(profile.name||'Your name')}</h2>${contact.length?`<p class="ct" ${ce}>${contact.map(esc).join(' · ')}</p>`:''}
+  <p class="ct" ${ce} style="margin-top:18px">${esc(date)}</p>
+  ${m.L.company?`<p ${ce}>${esc(m.L.manager||'Hiring Manager')}<br>${esc(m.L.company)}</p>`:''}
+  ${m.role?`<p ${ce}><b>Re: ${esc(m.role)}</b></p>`:''}
+  <p ${ce}>${esc(m.greet)}</p>
+  ${[...m.paras,m.close].filter(Boolean).map(p=>`<p ${ce}>${esc(p)}</p>`).join('')}
+  <p ${ce}>${esc(m.sign)}<br><br>${esc(profile.name||'Your name')}</p>`;
+  if(!picked.size)$('cv').insertAdjacentHTML('afterbegin','<p class="hint" style="color:#666">Tick some experiences on the left to build the letter from your stories.</p>');
+  const w=[...m.paras,m.close].join(' ').split(/\s+/).filter(Boolean).length;
+  $('wc').textContent=`About ${w} words in the body (aim for 250–400). `;
+}
+
 /* ---------- export ---------- */
 function cvText(md){
   const n=$('cv'),out=[];
+  if(isLet())return [...n.children].filter(el=>!el.classList.contains('hint')).map(el=>el.innerText.trim()).filter(Boolean).join('\n\n');
   for(const el of n.children){
     const t=el.innerText.trim();if(!t||el.classList.contains('hint'))continue;
     if(el.tagName==='H2')out.push(md?'# '+t:t.toUpperCase());
@@ -436,14 +524,14 @@ function cvText(md){
   return out.join('\n').replace(/\n{3,}/g,'\n\n');
 }
 async function copy(s,label){try{await navigator.clipboard.writeText(s);toast(label+' copied')}catch(e){$('jsonBox').value=s;toast('Copy blocked: text placed in Profile › Back up box')}}
-$('copyTxt').onclick=()=>copy(cvText(false),'CV text');
+$('copyTxt').onclick=()=>copy(cvText(false),isLet()?'Letter':'CV text');
 $('copyMd').onclick=()=>copy(cvText(true),'Markdown');
 function cvHTML(){
   const sh=[...document.styleSheets].find(x=>x.ownerNode?.tagName==='STYLE');const css=[...(sh?.cssRules||[])].map(r=>r.cssText).filter(t=>t.startsWith('.paper')).join('\n');
   const body=$('cv').innerHTML.replace(/ contenteditable="true"| spellcheck="true"/g,'');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(profile.name||'CV')}${B().title?' – '+esc(B().title):''}</title><style>body{margin:0;background:#fff;font-family:Archivo,Helvetica,Arial,sans-serif}h2,h3{margin:0;line-height:1.1}${css}@media print{.paper{padding:0;box-shadow:none}}@page{margin:16mm}</style></head><body><article class="paper">${body}</article></body></html>`;
 }
-const fname=()=>((profile.name||'CV')+' '+(B().title||'')).trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_')+'.html';
+const fname=()=>((profile.name||'CV')+' '+(isLet()?'Cover letter ':'')+(B().title||'')).trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_')+'.html';
 let dl=null;
 $('dlBtn').onclick=async()=>{
   const html=cvHTML();
@@ -453,7 +541,38 @@ $('dlBtn').onclick=async()=>{
 $('printBtn').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Pop-up blocked');return}w.document.write(cvHTML());w.document.close();w.focus();w.print()};
 
 /* ---------- Claude tailoring ---------- */
-$('aiBtn').onclick=async()=>{
+$('aiBtn').onclick=()=>isLet()?aiLetter():aiCV();
+async function aiLetter(){
+  const b=B(),L=LT();if(!b.jd.trim()){toast('Paste a job description first');return}
+  const sel=lastScored.filter(x=>picked.has(x.e.id)).slice(0,L.n).map(x=>x.e);if(!sel.length){toast('Choose at least one experience');return}
+  $('aiBtn').disabled=true;$('aiStatus').textContent='Claude is writing your letter…';
+  const gaps=lastTerms.filter(t=>!lastCovered.has(t.k)).slice(0,2).map(t=>t.k);
+  const prompt=`You are an expert cover letter writer. Write the body of a cover letter for the job below using ONLY facts from the candidate's STAR experiences and profile. Never invent employers, numbers, tools, results or reasons for applying. UK English, first person, ${L.tone} tone, 250-380 words, 4-5 paragraphs. Paragraph 1: why this role${L.why?' (use the candidate\'s stated reason)':''} and a one-line pitch. Middle paragraphs: one story each, told compactly as situation, action and measurable result, explicitly linked to a requirement in the advert. ${L.gap&&gaps.length?`One short honest sentence acknowledging lighter experience in ${gaps.join(' and ')} and willingness to grow it. `:''}Final paragraph: a confident close. No greeting, no sign-off, no placeholders, no clichés like "I am a passionate team player".
+
+JOB TITLE: ${b.title||'(not given)'}
+COMPANY: ${L.company||'(not given)'}
+CANDIDATE'S REASON FOR APPLYING: ${L.why||'(not given)'}
+JOB DESCRIPTION:
+${b.jd.slice(0,8000)}
+
+PROFILE:
+${JSON.stringify({headline:profile.headline,summary:profile.summary,skills:profile.skills})}
+
+EXPERIENCES:
+${JSON.stringify(sel.map(e=>({title:e.title,role:e.role,org:e.org,situation:e.s,task:e.t,action:e.a,result:e.r,skills:e.skills})))}
+
+Return JSON only: {"paragraphs":["...","..."]}`;
+  try{
+    const r=await ai.json(prompt,{modelTier:'default'});
+    const ps=Array.isArray(r?.paragraphs)?r.paragraphs.filter(p=>typeof p==='string'&&p.trim()).map(p=>p.trim()):[];
+    if(!ps.length)throw{message:'Unexpected answer'};
+    aiLet=ps;renderLetter();$('aiStatus').textContent='Written by Claude: check every claim is true before sending.';
+  }catch(e){
+    if(e?.code==='not_granted'){$('aiBtn').hidden=true;$('aiStatus').textContent=''}
+    else $('aiStatus').textContent=e?.code==='rate_limited'?'Claude is busy: try again in a minute.':'Could not write the letter this time.';
+  }finally{$('aiBtn').disabled=false}
+}
+async function aiCV(){
   const b=B();if(!b.jd.trim()){toast('Paste a job description first');return}
   const sel=exps.filter(e=>picked.has(e.id));if(!sel.length){toast('Choose at least one experience');return}
   $('aiBtn').disabled=true;$('aiStatus').textContent='Claude is tailoring your CV…';
@@ -481,7 +600,7 @@ Return JSON only: {"headline":"short headline for this application","summary":"3
     if(e?.code==='not_granted'){$('aiBtn').hidden=true;$('aiStatus').textContent=''}
     else $('aiStatus').textContent=e?.code==='rate_limited'?'Claude is busy: try again in a minute.':'Could not tailor this time.';
   }finally{$('aiBtn').disabled=false}
-};
+}
 
 /* ---------- profile ---------- */
 const P={name:'pName',headline:'pHead',email:'pEmail',phone:'pPhone',loc:'pLoc',link:'pLink',summary:'pSum',skills:'pSkills',edu:'pEdu',history:'pHist'};
@@ -499,19 +618,23 @@ $('impJson').onclick=()=>{
 };
 
 /* ---------- routing ---------- */
-const route=()=>({'#build':'build','#profile':'profile'}[location.hash]||'exp');
+const route=()=>({'#build':'build','#letter':'build','#profile':'profile'}[location.hash]||'exp');
 function show(){
   const r=route();
   $('vExp').hidden=r!=='exp';$('vBuild').hidden=r!=='build';$('vProf').hidden=r!=='profile';
-  [['navExp','exp'],['navBuild','build'],['navProf','profile']].forEach(([id,k])=>k===r?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
+  const cur2=isLet()?'letter':r;
+  [['navExp','exp'],['navBuild','build'],['navLet','letter'],['navProf','profile']].forEach(([id,k])=>k===cur2?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
   if(r!=='exp'&&dirty)save(true);
+  $('letOpts').hidden=!isLet();$('cvOpts').hidden=isLet();
+  $('aiBtn').textContent=isLet()?'Write with Claude':'Tailor wording with Claude';$('aiStatus').textContent='';$('wc').textContent='';
+  $('vBuild').querySelector('h2').textContent=isLet()?'Letter for a job':'Match to a job';
   if(r==='build')build();
 }
 addEventListener('hashchange',show);
 
 /* ---------- boot ---------- */
 loadLocal();
-try{const j=JSON.parse(localStorage.getItem(LK+'.job')||'null');if(j){$('jTitle').value=j.title||'';$('jd').value=j.jd||'';$('oMax').value=String(j.max||5);$('oFmt').value=j.fmt||'ar'}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem(LK+'.job')||'null');if(j){$('jTitle').value=j.title||'';$('jd').value=j.jd||'';$('oMax').value=String(j.max||5);$('oFmt').value=j.fmt||'ar';const l=j.letter||{};$('lCo').value=l.company||'';$('lMgr').value=l.manager||'';$('lWhy').value=l.why||'';$('lTone').value=l.tone||'confident';$('lN').value=String(l.n||2);$('lLen').value=l.len||'full';$('lGap').checked=!!l.gap}}catch(e){}
 fillProf();renderList();
 if(exps.length)open([...exps].sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id);else open(uid());
 show();
