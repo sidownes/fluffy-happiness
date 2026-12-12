@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STAR experience bank</title>
+<meta name="claude:search" content="A personal library of career experiences written in STAR format (situation, task, action, result) that builds a tailored CV for each job application. Paste a job description, see which experiences match its keywords and which gaps remain, pick the strongest stories, and get a ready-to-copy CV. Clean Swiss-style layout in black, white and signal red; also known as a resume builder, achievement log or brag document.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#a3a3a3);--line:light-dark(#ddd,#2c2c2c);--grey:light-dark(#f2f2f2,#1a1a1a);--red:#e4002b;--redink:light-dark(#c30025,#ff4d6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer;border-radius:0}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{border-color:transparent;text-decoration:underline;padding:0 8px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,textarea,select{width:100%;border:1px solid var(--line);background:var(--bg);padding:10px 12px;border-radius:0}
+input,select{min-height:44px}
+textarea{resize:vertical;min-height:84px;line-height:1.45}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+header{border-top:8px solid var(--ink);padding:16px max(4vw,16px) 0;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;border-bottom:1px solid var(--line)}
+header h1{font-size:clamp(28px,4vw,40px);padding-bottom:12px}
+header h1 b{color:var(--red)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;color:var(--ink);text-decoration:none;font-weight:700;border-bottom:4px solid transparent}
+nav a[aria-current=page]{border-color:var(--red)}
+#sync{margin-left:auto;font-size:13px;color:var(--mut);padding-bottom:14px}
+main{padding:0 max(4vw,16px) 48px;max-width:1400px}
+section[hidden]{display:none}
+.cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 40px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.side{padding-top:24px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.list{list-style:none;margin:16px 0 0;padding:0;border-top:2px solid var(--ink)}
+.list li{border-bottom:1px solid var(--line)}
+.list button{all:unset;display:block;width:100%;padding:12px 8px;cursor:pointer;box-sizing:border-box}
+.list button:focus-visible{outline:3px solid var(--red)}
+.list li.on{background:var(--grey);box-shadow:inset 4px 0 var(--red)}
+.list .t{font-weight:700;display:block}
+.list .m{font-size:13px;color:var(--mut)}
+.dots{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.dots i{width:8px;height:8px;background:var(--line)}
+.dots i.f{background:var(--ink)}
+.empty{padding:28px 0;color:var(--mut)}
+.ed{padding-top:24px}
+.ed .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
+.star{display:grid;grid-template-columns:clamp(56px,9vw,110px) minmax(0,1fr);border-top:2px solid var(--ink);margin-top:22px}
+.star>div:first-child{font-stretch:125%;font-weight:800;font-size:clamp(56px,9vw,104px);line-height:.9;padding-top:10px;color:var(--ink)}
+.star.r>div:first-child{color:var(--red)}
+.star label{margin-top:12px}
+.star .q{font-size:13px;color:var(--mut);margin:0 0 6px}
+.warn{font-size:13px;color:var(--redink);margin:6px 0 0;font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;padding:3px 8px;background:var(--grey);border:1px solid var(--line)}
+.tag.hit{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag.miss{border-color:var(--red);color:var(--redink);background:transparent}
+.edbar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:24px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
+#toast[hidden]{display:none}
+#toast button{background:transparent;color:var(--bg);border-color:var(--bg);min-height:36px}
+.rank{list-style:none;padding:0;margin:12px 0 0;border-top:2px solid var(--ink)}
+.rank li{display:grid;grid-template-columns:44px minmax(0,1fr) 48px;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
+.rank input{width:22px;height:22px;min-height:0;margin:0 auto;accent-color:var(--red)}
+.rank .sc{font-weight:800;font-stretch:112%;text-align:right}
+.meter{height:6px;background:var(--grey);margin-top:4px}
+.meter i{display:block;height:100%;background:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));border-top:2px solid var(--ink);margin-top:20px}
+.kpis div{padding:10px 8px 10px 0}
+.kpis b{display:block;font-size:clamp(26px,3vw,36px);font-stretch:112%;line-height:1}
+.kpis span{font-size:13px;color:var(--mut)}
+.paperwrap{background:var(--grey);padding:clamp(12px,3vw,32px);margin-top:24px}
+.paper{background:#fff;color:#111;max-width:800px;margin:0 auto;padding:clamp(20px,5vw,56px);box-shadow:0 1px 0 #0002;font-size:15px;line-height:1.5}
+.paper h2{font-size:30px;color:#111}
+.paper .hl{color:#c30025;font-weight:700;margin:4px 0 2px}
+.paper .ct{font-size:13px;color:#555}
+.paper h3{font-size:13px;letter-spacing:.02em;border-bottom:2px solid #111;padding-bottom:4px;margin:22px 0 10px;font-stretch:100%}
+.paper .role{margin:12px 0 4px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.paper .role b{font-size:15px}
+.paper .role span{font-size:13px;color:#555}
+.paper ul{margin:4px 0;padding-left:18px}
+.paper li{margin:3px 0}
+.paper p{margin:6px 0}
+.paper [contenteditable]:focus{outline:2px dashed #e4002b}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+#aiStatus{font-size:13px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);border-left:3px solid var(--red);padding-left:10px;margin:16px 0}
+.prof{max-width:760px;padding-top:24px}
+details{margin-top:28px;border-top:2px solid var(--ink);padding-top:12px}
+summary{font-weight:800;cursor:pointer;min-height:32px}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
+</style>
+</head>
+<body>
+<header>
+  <h1>STAR <b>bank</b></h1>
+  <nav aria-label="Views">
+    <a href="#experiences" id="navExp">Experiences</a>
+    <a href="#build" id="navBuild">Build a CV</a>
+    <a href="#profile" id="navProf">Profile</a>
+  </nav>
+  <div id="sync">Saved in this browser</div>
+</header>
+<main>
+
+<section id="vExp">
+  <div class="cols">
+    <div class="side">
+      <div class="bar">
+        <button class="pri" id="newBtn">New experience</button>
+      </div>
+      <label for="q">Search</label>
+      <input id="q" type="search" placeholder="Title, skill, outcome…">
+      <ul class="list" id="expList"></ul>
+      <div class="empty" id="expEmpty" hidden>
+        <p>No experiences yet. Each one is a story you can reuse in any CV or interview.</p>
+        <button id="seedBtn">Add three example experiences</button>
+        <p class="hint">Examples are marked so you can delete them later.</p>
+      </div>
+    </div>
+    <form class="ed" id="ed" autocomplete="off">
+      <h2 id="edTitle">New experience</h2>
+      <div class="grid2">
+        <div><label for="fTitle">Headline</label><input id="fTitle" required placeholder="e.g. Rolled out a data quality framework"></div>
+        <div><label for="fRole">Role</label><input id="fRole" placeholder="e.g. Data Governance Lead"></div>
+        <div><label for="fOrg">Organisation</label><input id="fOrg" placeholder="e.g. Northwind Insurance"></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px">
+          <div><label for="fStart">From</label><input id="fStart" type="month"></div>
+          <div><label for="fEnd">To</label><input id="fEnd" type="month"></div>
+        </div>
+      </div>
+      <div class="star"><div>S</div><div><label for="fS">Situation</label><p class="q">What was the context or problem? Keep it to one or two sentences.</p><textarea id="fS"></textarea></div></div>
+      <div class="star"><div>T</div><div><label for="fT">Task</label><p class="q">What were you responsible for? What did success look like?</p><textarea id="fT"></textarea></div></div>
+      <div class="star"><div>A</div><div><label for="fA">Action</label><p class="q">What did <em>you</em> do? Use “I”, strong verbs and the specific steps.</p><textarea id="fA" style="min-height:120px"></textarea></div></div>
+      <div class="star r"><div>R</div><div><label for="fR">Result</label><p class="q">What changed? Numbers, money, time, risk, people.</p><textarea id="fR"></textarea><p class="warn" id="noNum" hidden>Tip: add a measurable outcome (%, £, hours, count).</p></div></div>
+      <label for="fSkills">Skills and keywords</label>
+      <input id="fSkills" placeholder="Comma separated, e.g. data governance, stakeholder management, SQL">
+      <p class="hint">These carry the most weight when matching to a job description.</p>
+      <label for="fBullet">CV bullet (optional)</label>
+      <textarea id="fBullet" placeholder="Leave blank to generate one from Action + Result"></textarea>
+      <p class="hint" id="autoBullet"></p>
+      <div class="edbar bar">
+        <button class="pri" type="submit" id="saveBtn">Save</button>
+        <button type="button" id="dupBtn">Duplicate</button>
+        <button type="button" class="ghost" id="delBtn">Delete</button>
+        <span class="hint" id="edState"></span>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="vBuild" hidden>
+  <div class="cols">
+    <div class="side">
+      <h2 style="font-size:28px">Match to a job</h2>
+      <label for="jTitle">Job title</label>
+      <input id="jTitle" placeholder="e.g. Head of Data Governance">
+      <label for="jd">Job description</label>
+      <textarea id="jd" style="min-height:200px" placeholder="Paste the advert or person specification here"></textarea>
+      <div class="opts">
+        <div><label for="oMax">Experiences to use</label><select id="oMax"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option value="99">All selected</option></select></div>
+        <div><label for="oFmt">Bullet style</label><select id="oFmt"><option value="ar">Action → Result</option><option value="star">Full STAR</option><option value="custom">My CV bullet</option></select></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div id="kw"></div>
+      <ul class="rank" id="rank"></ul>
+      <p class="hint">Tick or untick to choose which stories go in. Highest match is picked automatically when you change the job description.</p>
+    </div>
+    <div>
+      <div class="bar" style="padding-top:24px">
+        <button class="pri" id="aiBtn" hidden>Tailor wording with Claude</button>
+        <button id="copyTxt">Copy as text</button>
+        <button id="copyMd">Copy as Markdown</button>
+        <button id="dlBtn">Download HTML</button>
+        <button id="printBtn" hidden>Print / PDF</button>
+        <span id="aiStatus" role="status"></span>
+      </div>
+      <p class="note">Click any text in the CV to tweak it before copying. Edits here don’t change your saved experiences.</p>
+      <div class="paperwrap"><article class="paper" id="cv"></article></div>
+    </div>
+  </div>
+</section>
+
+<section id="vProf" hidden>
+  <form class="prof" id="pf" autocomplete="off">
+    <h2 style="font-size:32px;margin-top:8px">Profile</h2>
+    <p class="hint">Appears at the top of every CV.</p>
+    <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px">
+      <div><label for="pName">Full name</label><input id="pName"></div>
+      <div><label for="pHead">Headline</label><input id="pHead" placeholder="e.g. Data leader | Governance, quality and analytics"></div>
+      <div><label for="pEmail">Email</label><input id="pEmail" type="email"></div>
+      <div><label for="pPhone">Phone</label><input id="pPhone"></div>
+      <div><label for="pLoc">Location</label><input id="pLoc"></div>
+      <div><label for="pLink">LinkedIn or website</label><input id="pLink"></div>
+    </div>
+    <label for="pSum">Default professional summary</label>
+    <textarea id="pSum" style="min-height:110px"></textarea>
+    <label for="pSkills">Core skills</label>
+    <input id="pSkills" placeholder="Comma separated">
+    <label for="pEdu">Education and certifications</label>
+    <textarea id="pEdu" placeholder="One per line, e.g. MSc Data Science, University of Leeds, 2016"></textarea>
+    <label for="pHist">Employment history (one per line)</label>
+    <textarea id="pHist" placeholder="Role, Organisation, 2021 – present"></textarea>
+    <p class="hint">Roles listed here appear even if no experience from that job is selected.</p>
+    <div class="edbar bar"><button class="pri" type="submit">Save profile</button><span class="hint" id="pState"></span></div>
+
+    <details>
+      <summary>Back up or move your data</summary>
+      <p class="hint">Copy everything as JSON to keep a backup, or paste a backup to restore it. Importing adds experiences; it never deletes.</p>
+      <div class="bar" style="margin-top:8px"><button type="button" id="expJson">Copy all as JSON</button><button type="button" id="impJson">Import pasted JSON</button></div>
+      <label for="jsonBox">JSON</label>
+      <textarea id="jsonBox" style="min-height:140px;font-family:ui-monospace,monospace;font-size:14px"></textarea>
+    </details>
+  </form>
+</section>
+</main>
+<div id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastBtn" hidden>Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const LK='starbank.v1';
+const splitList=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+
+/* ---------- state & storage ---------- */
+let exps=[], profile={}, cur=null, db=null, me=null, dirty=false;
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LK)||'{}');exps=d.exps||[];profile=d.profile||{}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({exps,profile}))}catch(e){}}
+const expCol=()=>db.collection('data/users/'+me);
+const profDoc=()=>db.doc('data/users/'+me+'/lists/profile/main');
+async function putExp(e){saveLocal();if(db&&me){try{await expCol().doc(e.id).set(e)}catch(err){toast('Could not save online: kept in this browser')}}}
+async function rmExp(id){saveLocal();if(db&&me){try{await expCol().doc(id).delete()}catch(err){toast('Could not delete online')}}}
+async function putProf(){saveLocal();if(db&&me){try{await profDoc().set(profile)}catch(err){toast('Could not save profile online')}}}
+
+async function connect(){
+  if(!window.claude?.use)return;
+  try{
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!u)return;
+    const id=await u.id(); if(!id)return;
+    db=d;me=id;$('sync').textContent='Connecting…';
+    const timer=setTimeout(()=>{$('sync').textContent='Offline: saved in this browser'},10000);
+    let first=true;
+    expCol().onSnapshot(snap=>{
+      clearTimeout(timer);
+      const remote=snap.docs.map(s=>s.data()).filter(x=>x&&x.id);
+      if(first&&!snap.metadata?.fromCache){
+        first=false;
+        const ids=new Set(remote.map(r=>r.id));
+        const local=exps.filter(e=>!ids.has(e.id));
+        if(local.length){local.forEach(e=>expCol().doc(e.id).set(e).catch(()=>{}));remote.push(...local)}
+      }
+      exps=remote.map(r=>({...r}));saveLocal();
+      $('sync').textContent='Saved to your Claude account';
+      renderList();if(cur&&!dirty){const f=exps.find(e=>e.id===cur);if(f)fill(f)}
+      if(route()==='build')build();
+    },()=>{clearTimeout(timer);$('sync').textContent='Offline: saved in this browser'});
+    profDoc().onSnapshot(s=>{
+      if(s.exists){profile={...s.data()};saveLocal();fillProf();if(route()==='build')renderCV()}
+      else if(!s.metadata?.fromCache&&Object.keys(profile).length)putProf();
+    },()=>{});
+  }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+const hasNum=s=>/\d|£|\$|€|percent/i.test(s||'');
+const filled=e=>['s','t','a','r'].map(k=>!!(e[k]||'').trim());
+const fmtM=m=>{if(!m)return'';const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleDateString(undefined,{month:'short',year:'numeric'})};
+const period=e=>e.start||e.end?`${fmtM(e.start)} – ${e.end?fmtM(e.end):'present'}`:'';
+const sentence=s=>{s=String(s||'').trim().replace(/\s+/g,' ');if(!s)return'';s=s.replace(/^I\s+/,'');s=s[0].toUpperCase()+s.slice(1);return/[.!?]$/.test(s)?s:s+'.'};
+const lower1=s=>s?s[0].toLowerCase()+s.slice(1):s;
+function autoBullet(e){
+  const a=sentence(e.a).replace(/[.!?]$/,''),r=sentence(e.r).replace(/[.!?]$/,'');
+  if(a&&r)return `${a}, ${/^(result|lead|deliver|achiev|sav|cut|reduc|increas|grow|improv|enabl)/i.test(r)?lower1(r):'resulting in '+lower1(r)}.`;
+  return sentence(a||r||e.title);
+}
+function bulletFor(e,fmt){
+  if(fmt==='custom'&&e.bullet)return e.bullet.trim();
+  if(fmt==='star'){return [e.s&&'Situation: '+sentence(e.s),e.t&&'Task: '+sentence(e.t),e.a&&'Action: '+sentence(e.a),e.r&&'Result: '+sentence(e.r)].filter(Boolean)}
+  return autoBullet(e);
+}
+
+/* ---------- toast with undo ---------- */
+let tTimer,undoFn=null;
+function toast(msg,undo){$('toastMsg').textContent=msg;undoFn=undo||null;$('toastBtn').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true;undoFn=null},6000)}
+$('toastBtn').onclick=()=>{if(undoFn)undoFn();$('toast').hidden=true;undoFn=null};
+
+/* ---------- experiences view ---------- */
+const F={title:'fTitle',role:'fRole',org:'fOrg',start:'fStart',end:'fEnd',s:'fS',t:'fT',a:'fA',r:'fR',bullet:'fBullet'};
+function renderList(){
+  const q=$('q').value.trim().toLowerCase();
+  const sorted=[...exps].sort((a,b)=>(b.end||'9999').localeCompare(a.end||'9999')||(b.start||'').localeCompare(a.start||''));
+  const shown=sorted.filter(e=>!q||JSON.stringify(e).toLowerCase().includes(q));
+  $('expEmpty').hidden=exps.length>0;
+  $('expList').innerHTML=shown.map(e=>`<li class="${e.id===cur?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · ')||'No role yet')}<span class="dots" aria-label="STAR sections filled: ${filled(e).filter(Boolean).length} of 4">${filled(e).map(f=>`<i class="${f?'f':''}"></i>`).join('')}</span>${e.example?' · example':''}</span></button></li>`).join('')
+    +(exps.length&&!shown.length?'<li class="empty">Nothing matches that search.</li>':'');
+}
+$('expList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;if(dirty&&!confirmLeave())return;open(b.dataset.id)};
+function confirmLeave(){save(true);return true}
+$('q').oninput=renderList;
+function fill(e){
+  for(const[k,id]of Object.entries(F))$(id).value=e[k]||'';
+  $('fSkills').value=(e.skills||[]).join(', ');
+  $('edTitle').textContent=e.title?'Edit experience':'New experience';
+  $('delBtn').hidden=$('dupBtn').hidden=!exps.some(x=>x.id===e.id);
+  dirty=false;$('edState').textContent=e.updated?'Last saved '+new Date(e.updated).toLocaleString():'';
+  live();
+}
+function open(id){cur=id;const e=exps.find(x=>x.id===id)||{id};fill(e);renderList()}
+function readForm(){const e={id:cur};for(const[k,id]of Object.entries(F))e[k]=$(id).value.trim();e.skills=splitList($('fSkills').value);return e}
+function live(){const e=readForm();$('noNum').hidden=!e.r||hasNum(e.r);$('autoBullet').textContent=(e.a||e.r)?'Generated: '+autoBullet(e):''}
+$('ed').oninput=()=>{dirty=true;$('edState').textContent='Unsaved changes';live()};
+async function save(quiet){
+  const e=readForm();if(!e.title&&!e.a&&!e.r){dirty=false;return}
+  if(!e.title)e.title=(e.a||e.r).split(/[.,;]/)[0].slice(0,70);
+  const old=exps.find(x=>x.id===e.id);if(old?.example)e.example=true;
+  e.updated=Date.now();
+  if(old)Object.assign(old,e);else exps.push(e);
+  dirty=false;fill(e);renderList();if(!quiet)toast('Saved');await putExp(e);
+}
+$('ed').onsubmit=ev=>{ev.preventDefault();save()};
+$('newBtn').onclick=()=>{if(dirty)save(true);open(uid());$('fTitle').focus()};
+$('dupBtn').onclick=()=>{const e={...readForm(),id:uid(),title:readForm().title+' (copy)'};delete e.example;exps.push(e);putExp(e);open(e.id)};
+$('delBtn').onclick=()=>{
+  const i=exps.findIndex(x=>x.id===cur);if(i<0)return;const [gone]=exps.splice(i,1);rmExp(gone.id);
+  const next=exps[0];next?open(next.id):open(uid());
+  toast('Deleted “'+(gone.title||'experience')+'”',()=>{exps.push(gone);putExp(gone);open(gone.id)});
+};
+
+/* ---------- examples (only on click) ---------- */
+$('seedBtn').onclick=()=>{
+  const ex=[
+   {title:'Introduced a data quality framework for customer data',role:'Data Governance Manager',org:'Example Co',start:'2022-03',end:'',s:'Customer records were duplicated across three CRM systems and regulatory reports were being corrected by hand every month.',t:'Own data quality for customer master data and get reporting errors under control before the next audit.',a:'I defined 14 data quality rules with business owners, built automated profiling in SQL and dbt, set up a monthly data quality scorecard for the exec committee, and trained 20 data stewards.',r:'Duplicate customer records fell by 62% in six months, manual report corrections dropped from 3 days to half a day a month, and the audit closed with no data findings.',skills:['data quality','data governance','SQL','dbt','stakeholder management','data stewardship','regulatory reporting']},
+   {title:'Led migration of the reporting estate to a cloud data platform',role:'Data Governance Manager',org:'Example Co',start:'2022-03',end:'',s:'Over 300 legacy reports ran on an on-premise warehouse that was out of support.',t:'Lead the business side of the migration and decide which reports to keep, merge or retire.',a:'I ran a usage analysis of every report, agreed a retire-or-rebuild plan with 9 department heads, wrote the data catalogue entries for migrated datasets and chaired the weekly steering group.',r:'Retired 41% of reports, delivered the migration two weeks early and cut platform running costs by £180k a year.',skills:['cloud migration','Snowflake','data catalogue','programme management','cost reduction','stakeholder management']},
+   {title:'Turned around a disengaged analytics team',role:'Analytics Lead',org:'Sample Ltd',start:'2019-01',end:'2022-02',s:'The analytics team had high attrition and business teams had stopped bringing requests to it.',t:'Rebuild trust with the business and keep the team together.',a:'I introduced a simple intake process with SLAs, paired each analyst with a business area, started fortnightly show-and-tells and coached two analysts into senior roles.',r:'Staff attrition fell from 35% to 8% in a year, request volume doubled and the team scored 4.5/5 in the internal customer survey.',skills:['leadership','team building','analytics','coaching','change management','stakeholder management']}
+  ].map(e=>({...e,id:uid(),example:true,updated:Date.now()}));
+  exps.push(...ex);ex.forEach(putExp);open(ex[0].id);toast('Added three example experiences');
+};
+
+/* ---------- matching ---------- */
+const STOP=new Set('a an and are as at be been being but by can could do does for from has have having he her his i if in into is it its may more most must not of on or our ours out over own she should so some such than that the their them then there these they this those through to too under up us very was we were what when where which while who whom why will with within without would you your yours role team work working job candidate candidates ability able experience experienced years year including include etc across also strong excellent good great well new key provide support ensure using use based within skills skill knowledge understanding responsible responsibilities required requirements essential desirable plus join looking help make need needs all any other one two three both each own you\'ll we\'re you\'re will'.split(' '));
+const stem=w=>w.replace(/(ies)$/,'y').replace(/(ing|ed|es|s)$/,'').replace(/(.)\1$/,'$1');
+const words=t=>(String(t||'').toLowerCase().match(/[a-z][a-z0-9+#.\-]*[a-z0-9+#]|[a-z]/g)||[]).filter(w=>w.length>2&&!STOP.has(w));
+function jobTerms(text){
+  const ws=words(text),freq=new Map();
+  const add=(k,n)=>freq.set(k,(freq.get(k)||0)+n);
+  ws.forEach(w=>add(w,1));
+  for(let i=0;i<ws.length-1;i++)add(ws[i]+' '+ws[i+1],1.5);
+  // keep skills already in the bank even if mentioned once
+  const bank=new Set(exps.flatMap(e=>(e.skills||[]).map(s=>s.toLowerCase())).concat(splitList(profile.skills).map(s=>s.toLowerCase())));
+  bank.forEach(s=>{if(String(text).toLowerCase().includes(s))add(s,3)});
+  // proper nouns, tools and acronyms (SQL, GDPR, Snowflake) count even if mentioned once
+  const caps=String(text).match(/(?<![.!?]\s|^)\b[A-Z][A-Za-z0-9+#]+/gm)||[];
+  const cs=new Set();caps.forEach(c=>{const w=c.toLowerCase();if(w.length>1&&!STOP.has(w)&&!cs.has(w)){cs.add(w);bank.add(w);add(w,1.5)}});
+  const arr=[...freq].filter(([k,v])=>v>=2||bank.has(k)).sort((a,b)=>b[1]-a[1]);
+  // drop single words covered by a kept phrase
+  const out=[];for(const[k,v]of arr){if(out.length>=24)break;if(out.some(o=>o.k.includes(k)||k.includes(o.k)))continue;out.push({k,v})}
+  return out;
+}
+function textOf(e){return [e.title,e.role,e.s,e.t,e.a,e.r,e.bullet].join(' ').toLowerCase()}
+function covers(e,term){
+  const sk=(e.skills||[]).map(s=>s.toLowerCase());
+  if(sk.some(s=>s===term||s.includes(term)||term.includes(s)&&s.length>3))return 2;
+  const parts=term.split(' ').map(stem),tw=new Set(words(textOf(e)).map(stem));
+  return parts.every(p=>tw.has(p))?1:0;
+}
+function score(e,terms){
+  if(!terms.length)return{s:0,hits:[]};
+  let tot=0,got=0;const hits=[];
+  for(const t of terms){tot+=t.v*2;const c=covers(e,t.k);if(c){got+=t.v*c;hits.push(t.k)}}
+  return{s:Math.round(100*got/tot),hits};
+}
+
+/* ---------- build view ---------- */
+let picked=new Set(),lastJD=null,ai=null,aiOut=null;
+const B=()=>({title:$('jTitle').value.trim(),jd:$('jd').value,max:+$('oMax').value,fmt:$('oFmt').value});
+function remember(){try{localStorage.setItem(LK+'.job',JSON.stringify(B()))}catch(e){}}
+function build(){
+  const b=B(),terms=jobTerms(b.jd);
+  const scored=exps.map(e=>({e,...score(e,terms)})).sort((x,y)=>y.s-x.s||(y.e.end||'9999').localeCompare(x.e.end||'9999'));
+  if(b.jd!==lastJD){lastJD=b.jd;aiOut=null;picked=new Set(scored.slice(0,Math.min(b.max,scored.length)).map(x=>x.e.id))}
+  const covered=new Set(scored.filter(x=>picked.has(x.e.id)).flatMap(x=>x.hits));
+  const pskill=splitList(profile.skills).map(s=>s.toLowerCase());
+  terms.forEach(t=>{if(pskill.some(s=>s.includes(t.k)||t.k.includes(s)))covered.add(t.k)});
+  const pct=terms.length?Math.round(100*terms.filter(t=>covered.has(t.k)).length/terms.length):0;
+  $('kpis').innerHTML=`<div><b>${terms.length?pct+'%':'–'}</b><span>keywords covered</span></div><div><b>${picked.size}</b><span>stories chosen</span></div><div><b>${exps.length}</b><span>in your bank</span></div>`;
+  $('kw').innerHTML=terms.length?`<label>Keywords from the advert</label><div class="tags">${terms.map(t=>`<span class="tag ${covered.has(t.k)?'hit':'miss'}">${esc(t.k)}</span>`).join('')}</div><p class="hint">Black: covered by your chosen stories or core skills. Red outline: a gap to fill or address in your cover letter.</p>`:'<p class="hint" style="margin-top:16px">Paste a job description to rank your experiences against it.</p>';
+  $('rank').innerHTML=scored.map(x=>`<li><input type="checkbox" data-id="${esc(x.e.id)}" ${picked.has(x.e.id)?'checked':''} aria-label="Include ${esc(x.e.title)}"><div><b>${esc(x.e.title||'Untitled')}</b><div class="hint" style="margin:0">${esc([x.e.role,x.e.org].filter(Boolean).join(' · '))}</div>${terms.length?`<div class="meter"><i style="width:${x.s}%"></i></div>`:''}</div><span class="sc">${terms.length?x.s:''}</span></li>`).join('')||'<li class="empty" style="display:block">Add experiences first.</li>';
+  renderCV();
+}
+$('rank').onchange=ev=>{const c=ev.target;if(!c.dataset.id)return;c.checked?picked.add(c.dataset.id):picked.delete(c.dataset.id);aiOut=null;build()};
+['jTitle','jd'].forEach(id=>$(id).addEventListener('input',()=>{remember();clearTimeout(build.t);build.t=setTimeout(build,250)}));
+['oMax','oFmt'].forEach(id=>$(id).onchange=()=>{remember();if(id==='oMax')lastJD=null;build()});
+
+function cvModel(){
+  const b=B(),sel=exps.filter(e=>picked.has(e.id));
+  const groups=new Map();
+  for(const e of sel){const k=(e.role||'')+'|'+(e.org||'');if(!groups.has(k))groups.set(k,{role:e.role,org:e.org,start:e.start,end:e.end,items:[]});const g=groups.get(k);g.items.push(e);if(e.start&&(!g.start||e.start<g.start))g.start=e.start;if(!e.end)g.end='';else if(g.end&&e.end>g.end)g.end=e.end}
+  const roles=[...groups.values()].sort((a,b)=>(b.end||'9999').localeCompare(a.end||'9999')||(b.start||'').localeCompare(a.start||''));
+  roles.forEach(r=>r.bullets=r.items.map(e=>aiOut?.bullets?.[e.id]||bulletFor(e,b.fmt)));
+  const orgs=roles.map(r=>(r.org||'').toLowerCase()).filter(Boolean);
+  const other=String(profile.history||'').split('\n').map(s=>s.trim()).filter(Boolean).filter(l=>!orgs.some(o=>l.toLowerCase().includes(o)));
+  return{name:profile.name||'Your name',head:aiOut?.headline||profile.headline||b.title,contact:[profile.email,profile.phone,profile.loc,profile.link].filter(Boolean),summary:aiOut?.summary||profile.summary||'',skills:aiOut?.skills||splitList(profile.skills),roles,other,edu:String(profile.edu||'').split('\n').map(s=>s.trim()).filter(Boolean)};
+}
+function renderCV(){
+  const m=cvModel(),ce='contenteditable="true" spellcheck="true"';
+  const bl=b=>Array.isArray(b)?`<li ${ce}>${b.map(esc).join('<br>')}</li>`:`<li ${ce}>${esc(b)}</li>`;
+  $('cv').innerHTML=`<h2 ${ce}>${esc(m.name)}</h2>${m.head?`<p class="hl" ${ce}>${esc(m.head)}</p>`:''}${m.contact.length?`<p class="ct" ${ce}>${m.contact.map(esc).join(' · ')}</p>`:''}
+  ${m.summary?`<h3>Profile</h3><p ${ce}>${esc(m.summary)}</p>`:''}
+  ${m.skills.length?`<h3>Core skills</h3><p ${ce}>${m.skills.map(esc).join(' · ')}</p>`:''}
+  ${m.roles.length?`<h3>Experience and achievements</h3>`+m.roles.map(r=>`<div class="role"><b ${ce}>${esc([r.role,r.org].filter(Boolean).join(', ')||'Selected achievements')}</b><span>${esc(period(r))}</span></div><ul>${r.bullets.map(bl).join('')}</ul>`).join(''):'<p class="hint">Choose experiences on the left to fill this section.</p>'}
+  ${m.other.length?`<h3>Earlier career</h3><ul>${m.other.map(o=>`<li ${ce}>${esc(o)}</li>`).join('')}</ul>`:''}
+  ${m.edu.length?`<h3>Education and certifications</h3><ul>${m.edu.map(o=>`<li ${ce}>${esc(o)}</li>`).join('')}</ul>`:''}`;
+  if(!profile.name)$('cv').insertAdjacentHTML('afterbegin','<p class="hint" style="color:#666">Fill in your Profile tab to add your name, contacts and summary.</p>');
+}
+
+/* ---------- export ---------- */
+function cvText(md){
+  const n=$('cv'),out=[];
+  for(const el of n.children){
+    const t=el.innerText.trim();if(!t||el.classList.contains('hint'))continue;
+    if(el.tagName==='H2')out.push(md?'# '+t:t.toUpperCase());
+    else if(el.tagName==='H3')out.push('',md?'## '+t:t.toUpperCase());
+    else if(el.classList.contains('role'))out.push('',md?'**'+el.children[0].innerText+'** — '+(el.children[1]?.innerText||''):el.innerText.replace(/\n/g,' — '));
+    else if(el.tagName==='UL')[...el.children].forEach(li=>out.push((md?'- ':'• ')+li.innerText.trim().replace(/\n/g,md?'  \n  ':'\n  ')));
+    else out.push(t);
+  }
+  return out.join('\n').replace(/\n{3,}/g,'\n\n');
+}
+async function copy(s,label){try{await navigator.clipboard.writeText(s);toast(label+' copied')}catch(e){$('jsonBox').value=s;toast('Copy blocked: text placed in Profile › Back up box')}}
+$('copyTxt').onclick=()=>copy(cvText(false),'CV text');
+$('copyMd').onclick=()=>copy(cvText(true),'Markdown');
+function cvHTML(){
+  const sh=[...document.styleSheets].find(x=>x.ownerNode?.tagName==='STYLE');const css=[...(sh?.cssRules||[])].map(r=>r.cssText).filter(t=>t.startsWith('.paper')).join('\n');
+  const body=$('cv').innerHTML.replace(/ contenteditable="true"| spellcheck="true"/g,'');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(profile.name||'CV')}${B().title?' – '+esc(B().title):''}</title><style>body{margin:0;background:#fff;font-family:Archivo,Helvetica,Arial,sans-serif}h2,h3{margin:0;line-height:1.1}${css}@media print{.paper{padding:0;box-shadow:none}}@page{margin:16mm}</style></head><body><article class="paper">${body}</article></body></html>`;
+}
+const fname=()=>((profile.name||'CV')+' '+(B().title||'')).trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_')+'.html';
+let dl=null;
+$('dlBtn').onclick=async()=>{
+  const html=cvHTML();
+  if(dl){try{await dl.save({filename:fname(),data:new Blob([html],{type:'text/html'})});return}catch(e){toast('Download was not saved');return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=fname();document.body.append(a);a.click();a.remove();toast('Downloaded: open it and print to PDF')}catch(e){toast('Downloads blocked here: use Copy instead')}
+};
+$('printBtn').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Pop-up blocked');return}w.document.write(cvHTML());w.document.close();w.focus();w.print()};
+
+/* ---------- Claude tailoring ---------- */
+$('aiBtn').onclick=async()=>{
+  const b=B();if(!b.jd.trim()){toast('Paste a job description first');return}
+  const sel=exps.filter(e=>picked.has(e.id));if(!sel.length){toast('Choose at least one experience');return}
+  $('aiBtn').disabled=true;$('aiStatus').textContent='Claude is tailoring your CV…';
+  const prompt=`You are an expert CV writer. Tailor a CV to the job below using ONLY facts in the candidate's STAR experiences and profile. Never invent employers, numbers, tools or results. Use UK English, strong past-tense verbs, no first person, and mirror the job's language where it is truthful.
+
+JOB TITLE: ${b.title||'(not given)'}
+JOB DESCRIPTION:
+${b.jd.slice(0,8000)}
+
+PROFILE:
+${JSON.stringify({headline:profile.headline,summary:profile.summary,skills:profile.skills})}
+
+EXPERIENCES:
+${JSON.stringify(sel.map(e=>({id:e.id,title:e.title,role:e.role,org:e.org,situation:e.s,task:e.t,action:e.a,result:e.r,skills:e.skills})))}
+
+Return JSON only: {"headline":"short headline for this application","summary":"3-4 sentence profile aimed at this job","skills":["8-12 core skills, most relevant first, only ones evidenced"],"bullets":{"<experience id>":"one achievement bullet, 25-45 words, leading with impact and keeping every number"}}`;
+  try{
+    const r=await ai.json(prompt,{modelTier:'default'});
+    if(!r||typeof r!=='object'||!r.bullets)throw{message:'Unexpected answer'};
+    const clean=v=>typeof v==='string'?v.trim():'';
+    aiOut={headline:clean(r.headline),summary:clean(r.summary),skills:Array.isArray(r.skills)?r.skills.map(clean).filter(Boolean).slice(0,14):null,bullets:{}};
+    for(const e of sel)if(clean(r.bullets[e.id]))aiOut.bullets[e.id]=clean(r.bullets[e.id]);
+    renderCV();$('aiStatus').textContent='Tailored by Claude: check every line is true before sending.';
+  }catch(e){
+    if(e?.code==='not_granted'){$('aiBtn').hidden=true;$('aiStatus').textContent=''}
+    else $('aiStatus').textContent=e?.code==='rate_limited'?'Claude is busy: try again in a minute.':'Could not tailor this time.';
+  }finally{$('aiBtn').disabled=false}
+};
+
+/* ---------- profile ---------- */
+const P={name:'pName',headline:'pHead',email:'pEmail',phone:'pPhone',loc:'pLoc',link:'pLink',summary:'pSum',skills:'pSkills',edu:'pEdu',history:'pHist'};
+function fillProf(){if(document.activeElement?.closest?.('#pf'))return;for(const[k,id]of Object.entries(P))$(id).value=profile[k]||''}
+$('pf').oninput=ev=>{if(ev.target.id==='jsonBox')return;$('pState').textContent='Unsaved changes'};
+$('pf').onsubmit=ev=>{ev.preventDefault();for(const[k,id]of Object.entries(P))profile[k]=$(id).value.trim();putProf();$('pState').textContent='Saved';toast('Profile saved')};
+$('expJson').onclick=()=>{const s=JSON.stringify({app:'starbank',version:1,profile,experiences:exps},null,2);$('jsonBox').value=s;copy(s,'Backup JSON')};
+$('impJson').onclick=()=>{
+  try{const d=JSON.parse($('jsonBox').value);const list=Array.isArray(d)?d:d.experiences||[];let n=0;
+    for(const x of list){if(!x||typeof x!=='object')continue;const e={id:String(x.id||uid()),title:String(x.title||''),role:String(x.role||''),org:String(x.org||''),start:String(x.start||''),end:String(x.end||''),s:String(x.s||x.situation||''),t:String(x.t||x.task||''),a:String(x.a||x.action||''),r:String(x.r||x.result||''),bullet:String(x.bullet||''),skills:Array.isArray(x.skills)?x.skills.map(String):splitList(x.skills),updated:Date.now()};
+      const i=exps.findIndex(y=>y.id===e.id);if(i>=0)exps[i]=e;else exps.push(e);putExp(e);n++}
+    if(d.profile&&typeof d.profile==='object'&&!Object.values(profile).some(Boolean)){for(const k of Object.keys(P))if(d.profile[k])profile[k]=String(d.profile[k]);putProf();fillProf()}
+    renderList();toast(`Imported ${n} experience${n===1?'':'s'}`);
+  }catch(e){toast('That is not valid JSON')}
+};
+
+/* ---------- routing ---------- */
+const route=()=>({'#build':'build','#profile':'profile'}[location.hash]||'exp');
+function show(){
+  const r=route();
+  $('vExp').hidden=r!=='exp';$('vBuild').hidden=r!=='build';$('vProf').hidden=r!=='profile';
+  [['navExp','exp'],['navBuild','build'],['navProf','profile']].forEach(([id,k])=>k===r?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
+  if(r!=='exp'&&dirty)save(true);
+  if(r==='build')build();
+}
+addEventListener('hashchange',show);
+
+/* ---------- boot ---------- */
+loadLocal();
+try{const j=JSON.parse(localStorage.getItem(LK+'.job')||'null');if(j){$('jTitle').value=j.title||'';$('jd').value=j.jd||'';$('oMax').value=String(j.max||5);$('oFmt').value=j.fmt||'ar'}}catch(e){}
+fillProf();renderList();
+if(exps.length)open([...exps].sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id);else open(uid());
+show();
+const inArtifact=!!window.claude?.use;
+if(!inArtifact)$('printBtn').hidden=false;
+connect();
+if(inArtifact){
+  claude.use('sample').then(s=>{if(s){ai=s;$('aiBtn').hidden=false}}).catch(()=>{});
+  claude.use('downloads').then(d=>{dl=d;if(!d)$('dlBtn').hidden=true}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
