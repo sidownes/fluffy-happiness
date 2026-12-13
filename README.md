@@ -23,6 +23,15 @@ Open `index.html` in any browser. No install, no server.
 - **Coverage**: maps your stories against ten areas senior data leaders are judged on and flags areas with no measured result.
 - **Practice**: standard or job-specific interview questions, a suggested story for each, a timer and dictation, quick checks
   (length, I vs we, numbers, ends on the result) and Claude feedback with likely follow-ups.
+  **Spoken interview** mode reads each question aloud, you answer out loud, and when you press "Finish answer"
+  the assessment is shown and read back. "Practise this" turns a likely follow-up into the next question, and a
+  session summary tracks your average score and the answer to rework.
+- **Voice everywhere**: a Dictate button sits under every Situation, Task, Action and Result field and the quick win form.
+  Coach **voice mode** reads each question aloud and sends your spoken answer when you stop.
+- **Import and bulk edit** (Experiences → Import files): drop Word, Pages, PDF, text, CSV or backup JSON files, or paste text,
+  and optionally give an instruction to apply across the bank. Claude proposes new stories and field-by-field
+  improvements, shown old against new; nothing changes until you tick and apply, and the whole import can be undone.
+  CSV (columns such as Title, Organisation, Situation, Action, Result, Skills) and JSON work without Claude.
 - **Tracker**: applications by stage with the stories, CV and letter used. Warns before reusing a story with the same
   company and shows which stories got you to interview. "Save to tracker" in the CV builder records them.
 - **Log a quick win**: three questions to capture an achievement while it's fresh, with a monthly reminder.
@@ -34,3 +43,6 @@ Open `index.html` in any browser. No install, no server.
 Data is stored in the browser's localStorage. When hosted as a Claude artifact it is saved privately to
 your Claude account, and "Tailor wording with Claude" / "Write with Claude" rewrite the CV or letter for the
 job using only facts from your stories.
+
+Voice (reading aloud and dictation) needs the hosted artifact in Chrome or Edge, or the Claude desktop app's main window.
+It is not available in Safari, Firefox or the mobile apps; everything can still be typed there.
