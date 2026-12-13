@@ -21,8 +21,12 @@ Open `index.html` in any browser. No install, no server.
   Each story becomes a paragraph linked to the advert's keywords; optionally adds an honest line about
   your biggest gap. Shows a word count against a 250–400 target.
 - **Coverage**: maps your stories against ten areas senior data leaders are judged on and flags areas with no measured result.
-- **Practice**: standard or job-specific interview questions, a suggested story for each, a timer and dictation, quick checks
-  (length, I vs we, numbers, ends on the result) and Claude feedback with likely follow-ups.
+- **Practice**: one question set per application. Pick the application under "Practising for" (or press
+  "Practise for this application" in the Tracker); Claude can write questions from that job's description and notes,
+  you can add the standard set or your own, and each set records your answers, scores and progress with the application.
+  A general set of standard questions is kept for practice without a job. Each question has a suggested story,
+  a timer and dictation, quick checks (length, I vs we, numbers, ends on the result) and Claude feedback,
+  which takes the job description into account, with likely follow-ups.
   **Spoken interview** mode reads each question aloud, you answer out loud, and when you press "Finish answer"
   the assessment is shown and read back. "Practise this" turns a likely follow-up into the next question, and a
   session summary tracks your average score and the answer to rework.
@@ -34,6 +38,7 @@ Open `index.html` in any browser. No install, no server.
   CSV (columns such as Title, Organisation, Situation, Action, Result, Skills) and JSON work without Claude.
 - **Tracker**: applications by stage with the stories, CV and letter used. Warns before reusing a story with the same
   company and shows which stories got you to interview. "Save to tracker" in the CV builder records them.
+  Each application shows its interview practice progress.
 - **Log a quick win**: three questions to capture an achievement while it's fresh, with a monthly reminder.
 - **Story lengths**: 30-second and 2-minute spoken versions for each story.
 - **Exports**: Word (.docx) as well as text, Markdown and HTML; "Check evidence" maps the advert's real needs to your stories.

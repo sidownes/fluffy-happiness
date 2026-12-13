@@ -36,6 +36,9 @@ main{padding:0 max(4vw,16px) 48px;max-width:1400px}
 [hidden]{display:none!important}
 .cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 40px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){header{gap:0 16px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px);width:calc(100% + 2*max(4vw,16px))}nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:0 10px;flex:none}.covrow{grid-template-columns:minmax(0,1fr);gap:4px}#sync{margin-left:0;padding:6px 0 10px}}
+#qBox{margin-top:16px;border-top:0;padding-top:0}
+#qBox>summary{font-size:14px;color:var(--mut)}
 .side{padding-top:24px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .list{list-style:none;margin:16px 0 0;padding:0;border-top:2px solid var(--ink)}
@@ -62,7 +65,7 @@ main{padding:0 max(4vw,16px) 48px;max-width:1400px}
 .tag.hit{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tag.miss{border-color:var(--red);color:var(--redink);background:transparent}
 .edbar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:24px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
+#toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:20px;background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
 #toast[hidden]{display:none}
 .covrow{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:8px 20px;border-top:1px solid var(--line);padding:14px 0}
 .covrow h3{font-size:17px;font-stretch:100%}
@@ -284,11 +287,19 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
   <div class="cols">
     <div class="side">
       <h2 style="font-size:28px">Interview practice</h2>
+      <label for="pSet">Practising for</label>
+      <select id="pSet"></select>
       <p class="hint" id="pJob"></p>
-      <div class="bar"><button class="pri" id="qGen" hidden>Questions for this job</button><button id="qStd">Standard questions</button></div>
+      <p class="hint" id="pProg" style="font-weight:600"></p>
+      <div class="bar" style="margin-top:12px"><button class="pri" id="qGen" hidden>Questions for this job</button><button id="qStd">Standard questions</button></div>
+      <details id="qBox" open><summary id="qSum">Questions</summary>
       <ul class="list" id="qList"></ul>
+      </details>
+      <form id="qAddF" autocomplete="off"><label for="qAdd">Add your own question</label><div class="bar" style="flex-wrap:nowrap"><input id="qAdd" placeholder="e.g. one you expect or were asked"><button type="submit">Add</button></div></form>
     </div>
     <div style="padding-top:24px">
+      <div id="pEmpty" class="empty" hidden></div>
+      <div id="pMain">
       <h3 id="qText" style="font-size:clamp(22px,3vw,30px)">Pick a question</h3>
       <p class="note" id="qWhy" hidden></p>
       <div class="voice" id="pVoiceBox" hidden>
@@ -301,9 +312,10 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <label for="pAns">Your answer, spoken or typed (aim for about two minutes)</label>
       <textarea id="pAns" style="min-height:200px"></textarea>
       <div id="pPartial" class="hint" aria-live="polite"></div>
-      <div class="bar" style="margin-top:8px"><button type="button" id="pMic" data-mic hidden>Dictate</button><span class="hint" id="pTimer">0:00</span><button class="pri" type="button" id="pFb">Get feedback</button><button type="button" class="ghost" id="pNext">Next question</button></div>
+      <div class="bar" style="margin-top:8px"><button type="button" id="pMic" data-mic hidden>Dictate</button><span class="hint" id="pTimer">0:00</span><button class="pri" type="button" id="pFb">Get feedback</button><button type="button" class="ghost" id="pNext">Next question</button><button type="button" class="ghost" id="qDel">Remove question</button></div>
       <div class="bar" style="margin-top:8px"><span class="hint" id="pSess" style="margin:0"></span><button type="button" id="pSumBtn" hidden>Hear session summary</button></div>
       <div id="pOut"></div>
+      </div>
     </div>
   </div>
 </section>
@@ -352,6 +364,8 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <label for="aNotes">Notes</label><textarea id="aNotes" placeholder="Contacts, what they emphasised, questions you were asked"></textarea>
       <label>Stories used</label><div id="aStories" class="tags"></div>
       <p class="hint">Set from the CV builder when you press Save to tracker.</p>
+      <label>Interview practice</label>
+      <div class="bar"><span class="hint" id="aPrac" style="margin:0"></span><button type="button" id="aPracBtn">Practise for this application</button></div>
       <details><summary>Job description, CV and letter sent</summary>
         <label for="aJd">Job description</label><textarea id="aJd" style="min-height:140px"></textarea>
         <label for="aCv">CV text</label><textarea id="aCv" style="min-height:140px"></textarea>
@@ -487,11 +501,11 @@ async function connect(){
   if(!window.claude?.use)return;
   try{
     const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
-    if(!d||!u)return;
-    const id=await u.id(); if(!id)return;
+    if(!d||!u){appsReady=true;return}
+    const id=await u.id(); if(!id){appsReady=true;return}
     db=d;me=id;$('sync').textContent='Connecting…';
     const timer=setTimeout(()=>{$('sync').textContent='Offline: saved in this browser'},10000);
-    let first=true;
+    let first=true,pulled=false;
     expCol().onSnapshot(snap=>{
       clearTimeout(timer);
       const remote=snap.docs.map(s=>s.data()).filter(x=>x&&x.id);
@@ -503,16 +517,18 @@ async function connect(){
       }
       exps=remote.map(r=>({...r}));saveLocal();
       $('sync').textContent='Saved to your Claude account';
+      if(!pulled&&!snap.metadata?.fromCache){pulled=true;pullInbox(u)}
       renderList();if(cur&&!dirty){const f=exps.find(e=>e.id===cur);if(f)fill(f)}
       if(route()==='build')build();
     },()=>{clearTimeout(timer);$('sync').textContent='Offline: saved in this browser'});
-    pullInbox(u);
     let firstA=true;
     appCol().onSnapshot(snap=>{
       const remote=snap.docs.map(x=>x.data()).filter(x=>x&&x.id);
+      if(!snap.metadata?.fromCache&&!appsReady){appsReady=true;setTimeout(()=>{migrateLegacy();if(route()==='practice')renderQs()},0)}
       if(firstA&&!snap.metadata?.fromCache){firstA=false;const ids=new Set(remote.map(x=>x.id));const loc=apps.filter(a=>!ids.has(a.id));loc.forEach(a=>appCol().doc(a.id).set(a).catch(()=>{}));remote.push(...loc)}
       apps=remote.map(x=>({...x}));saveAppsLocal();renderList();
       if(route()==='tracker')renderApps(!aDirty);
+      if(route()==='practice')renderQs();
     },()=>{});
     profDoc().onSnapshot(s=>{
       if(s.exists){profile={...s.data()};saveLocal();fillProf();if(route()==='build')renderDoc()}
@@ -522,39 +538,56 @@ async function connect(){
 }
 
 /* Claude can drop drafted stories into an owner-only inbox; move them into the private store, then clear it */
-async function pullInbox(u){
+async function pullInbox(usr){
   try{
-    if(!(await u.isOwner()))return;
+    if(!(await usr.isOwner()))return;
     const snap=await db.collection('inbox').get();
     if(!snap.docs.length)return;
-    let n=0,u=0;
+    let nNew=0,nUpd=0;const msgs=[];
     const docs=[...snap.docs].sort((a,b)=>(a.data()?.mode==='update')-(b.data()?.mode==='update'));
     // a field is replaced only if empty or still exactly what Claude last wrote (ifWas), so the user's own edits win
     const may=(cur,k,was)=>!String(cur??'').trim()||(was&&k in was&&cur===was[k]);
     for(const d of docs){
       const x={...d.data()},path='inbox/'+d.id,was=x.ifWas||null;
-      if(d.id==='_practice'){
-        const items=(Array.isArray(x.items)?x.items:[]).filter(i=>i&&typeof i.q==='string'&&i.q.trim()).slice(0,30);
-        if(items.length){const k=uid();pq={src:'job',job:String(x.job||'this job'),items:items.map((i,n)=>({id:k+n,q:i.q.trim(),tag:String(i.tag||''),why:String(i.why||'')}))};qcur=null;savePQ();if(route()==='practice')openQ(pq.items[0].id);else renderQs();toast(`${items.length} practice questions for ${pq.job} are ready in Practice`)}
-      }else if(d.id==='_profile'){
-        let ch=false;for(const k of Object.keys(P))if(x[k]&&may(profile[k],k,was)&&profile[k]!==x[k]){profile[k]=String(x[k]);ch=true}
-        if(ch){await putProf();fillProf()}
-      }else if(x&&x.id&&x.mode==='update'){
-        const e=exps.find(y=>y.id===x.id);
-        if(e){let ch=false;
-          for(const k of ['title','role','org','start','end','s','t','a','r'])if(typeof x[k]==='string'&&x[k]!==e[k]&&may(e[k],k,was)){e[k]=x[k];ch=true}
-          if(Array.isArray(x.skills)){const have=new Set((e.skills||[]).map(v=>v.toLowerCase()));const add=x.skills.map(String).filter(v=>!have.has(v.toLowerCase()));if(add.length){e.skills=[...(e.skills||[]),...add];ch=true}}
-          if(ch){if(x.src)e.src=String(x.src);e.updated=Date.now();await putExp(e);u++}
+      try{
+        if(d.id==='_practice'){
+          const items=(Array.isArray(x.items)?x.items:[]).filter(i=>i&&typeof i.q==='string'&&i.q.trim()).slice(0,40);
+          if(items.length){
+            // match against the applications saved online too, not only this browser's copy
+            try{const r=await appCol().get();for(const z of r.docs.map(y=>y.data()))if(z&&z.id&&!apps.some(y=>y.id===z.id))apps.push({...z})}catch(e){}
+            const lc=v=>String(v||'').trim().toLowerCase(),co=lc(x.company),ro=lc(x.role);
+            let a=co?apps.find(z=>lc(z.company)===co&&(!ro||lc(z.role)===ro))||apps.find(z=>lc(z.company)===co):null;
+            if(!a){const now=Date.now();a={id:uid(),company:String(x.company||''),role:String(x.role||x.job||''),stage:STAGES.includes(x.stage)?x.stage:'Interested',applied:'',next:'',nextDate:'',jd:String(x.jd||''),notes:String(x.notes||''),cv:'',letter:'',stories:[],created:now,updated:now};apps.push(a)}
+            else{if(!a.jd&&x.jd)a.jd=String(x.jd);if(x.notes&&!String(a.notes||'').includes(String(x.notes).slice(0,60)))a.notes=[a.notes,String(x.notes)].filter(Boolean).join('\n\n')}
+            const pr=a.practice&&typeof a.practice==='object'?a.practice:(a.practice={});if(!Array.isArray(pr.items))pr.items=[];if(!pr.att||typeof pr.att!=='object')pr.att={};
+            const have=new Set(pr.items.map(i=>lc(i.q))),k=uid();let added=0;
+            items.forEach((i,n)=>{if(have.has(lc(i.q)))return;pr.items.push({id:k+n,q:i.q.trim(),tag:String(i.tag||''),why:String(i.why||'')});added++});
+            await putApp(a);setSel(a.id);
+            if(route()==='practice')openFirst();else if(route()==='tracker')renderApps(!aDirty);
+            if(added)msgs.push(`${added} practice question${added===1?'':'s'} for ${appName(a)} are in Practice`);
+          }
+        }else if(d.id==='_profile'){
+          try{const ps=await profDoc().get();if(ps.exists)profile={...ps.data()}}catch(e){}
+          let ch=false;for(const k of Object.keys(P))if(x[k]&&may(profile[k],k,was)&&profile[k]!==x[k]){profile[k]=String(x[k]);ch=true}
+          if(ch){await putProf();fillProf();msgs.push('Profile updated')}
+        }else if(x&&x.id&&x.mode==='update'){
+          const e=exps.find(y=>y.id===x.id);
+          if(e){let ch=false;
+            for(const k of ['title','role','org','start','end','s','t','a','r'])if(typeof x[k]==='string'&&x[k]!==e[k]&&may(e[k],k,was)){e[k]=x[k];ch=true}
+            if(Array.isArray(x.skills)){const have=new Set((e.skills||[]).map(v=>v.toLowerCase()));const add=x.skills.map(String).filter(v=>!have.has(v.toLowerCase()));if(add.length){e.skills=[...(e.skills||[]),...add];ch=true}}
+            if(ch){if(x.src)e.src=String(x.src);e.updated=Date.now();await putExp(e);nUpd++}
+          }
+        }else if(x&&x.id&&!exps.some(e=>e.id===x.id)){
+          const e={id:String(x.id),title:String(x.title||''),role:String(x.role||''),org:String(x.org||''),start:String(x.start||''),end:String(x.end||''),s:String(x.s||''),t:String(x.t||''),a:String(x.a||''),r:String(x.r||''),bullet:String(x.bullet||''),skills:Array.isArray(x.skills)?x.skills.map(String):[],src:String(x.src||'Imported by Claude'),created:Date.now(),updated:Date.now()};
+          exps.push(e);await putExp(e);nNew++;
         }
-      }else if(x&&x.id&&!exps.some(e=>e.id===x.id)){
-        const e={id:String(x.id),title:String(x.title||''),role:String(x.role||''),org:String(x.org||''),start:String(x.start||''),end:String(x.end||''),s:String(x.s||''),t:String(x.t||''),a:String(x.a||''),r:String(x.r||''),bullet:String(x.bullet||''),skills:Array.isArray(x.skills)?x.skills.map(String):[],src:String(x.src||''),updated:Date.now()};
-        exps.push(e);await putExp(e);n++;
-      }
-      await db.doc(path).delete().catch(()=>{});
+        await db.doc(path).delete();
+      }catch(err){console.error('Inbox item could not be applied',d.id,err)}
     }
-    if(u&&!n){renderList();if(cur){const f=exps.find(e=>e.id===cur);if(f&&!dirty)fill(f)}toast(`Updated ${u} experience${u===1?'':'s'} from your latest CV: your own edits were kept`)}
-    if(n){renderList();toast(`Added ${n} draft experience${n===1?'':'s'}${u?` and updated ${u}`:''} from Claude: review each one`)}
-  }catch(e){}
+    if(nNew||nUpd){renderList();if(cur&&!dirty){const f=exps.find(e=>e.id===cur);if(f)fill(f)}
+      msgs.unshift(nNew?`Added ${nNew} draft stor${nNew===1?'y':'ies'}${nUpd?` and updated ${nUpd}`:''}: review each one`:`Updated ${nUpd} stor${nUpd===1?'y':'ies'}; your own edits were kept`)}
+    if(msgs.length)toast(msgs.join(' · '));
+  }catch(e){console.error('Inbox could not be read',e)}
 }
 
 /* ---------- helpers ---------- */
@@ -1172,7 +1205,9 @@ function fillApp(a){
   $('aTitle').textContent=a?`${a.company||'Application'}${a.role?' · '+a.role:''}`:'New application';
   const st=(a?.stories||[]).map(id=>exps.find(e=>e.id===id)).filter(Boolean);
   $('aStories').innerHTML=st.length?st.map(e=>`<span class="tag">${esc(e.title)}</span>`).join(''):'<span class="hint">None recorded</span>';
-  $('aDel').hidden=$('aLoad').hidden=!a;$('aState').textContent=a?.updated?'Last saved '+new Date(a.updated).toLocaleString():'';
+  $('aDel').hidden=$('aLoad').hidden=$('aPracBtn').hidden=!a;
+  {const pr=a?.practice&&Array.isArray(a.practice.items)?{items:a.practice.items,att:a.practice.att||{}}:null,s=pr?pracStats(pr):null;
+   $('aPrac').textContent=!a?'Save the application first.':s?.n?`${s.done} of ${s.n} questions practised${s.avg?`, average ${s.avg}/5`:''}.`:'No questions yet.';}$('aState').textContent=a?.updated?'Last saved '+new Date(a.updated).toLocaleString():'';
 }
 $('aPipe').onclick=ev=>{const b=ev.target.closest('button[data-st]');if(!b)return;stageF=stageF===b.dataset.st?null:b.dataset.st;renderApps()};
 $('aList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;if(aDirty)saveApp(true);curApp=b.dataset.id;renderApps(true)};
@@ -1187,6 +1222,7 @@ async function saveApp(quiet){
   a.updated=Date.now();if(!old)apps.push(a);curApp=a.id;aDirty=false;renderApps(true);renderList();if(!quiet)toast('Application saved');await putApp(a);
 }
 $('aForm').onsubmit=ev=>{ev.preventDefault();saveApp()};
+$('aPracBtn').onclick=async()=>{if(aDirty)await saveApp(true);if(!curApp)return;setSel(curApp);sess=[];location.hash='#practice'};
 $('aDel').onclick=()=>{const i=apps.findIndex(x=>x.id===curApp);if(i<0)return;const [gone]=apps.splice(i,1);rmApp(gone.id);fillApp(null);renderApps();renderList();toast('Application deleted',()=>{apps.push(gone);putApp(gone);curApp=gone.id;renderApps(true);renderList()})};
 $('aLoad').onclick=()=>{
   if(aDirty)saveApp(true);const a=apps.find(x=>x.id===curApp);if(!a)return;
@@ -1325,49 +1361,120 @@ Return JSON only: {"about":"","roles":[{"role":"","org":"","lines":[""]}]}`,{mod
 $('liCopyA').onclick=()=>copy($('liAbout').value,'About text');
 $('liCopyE').onclick=()=>copy($('liExp').value,'Experience text');
 
-/* ---------- interview practice ---------- */
+/* ---------- interview practice: a general set plus one set per application ---------- */
 const STDQ=['Tell me about a time you drove adoption of a new data or AI capability against resistance.','How did you secure executive or board sponsorship for a data initiative?','Give an example of translating a complex technical risk into business terms for senior leaders.','Tell me about a governance framework you introduced. How did you get people to follow it?','Describe a time you built or turned around a team.','How have you made sure AI is used responsibly in a regulated environment?','Tell me about prioritising competing data initiatives with limited budget.','Give an example of delivering measurable business value from data.','Describe a programme that did not go to plan. What did you do?','How have you improved data quality, and how did you measure it?','How have you built data literacy across an organisation?','Tell me about a difficult stakeholder and how you won them over.'];
-let pq={src:'std',items:STDQ.map((q,i)=>({id:'std'+i,q}))},pa={},qcur=null,tStart=0,tTick=null;
-try{const x=JSON.parse(localStorage.getItem(LK+'.pq')||'null');if(x&&Array.isArray(x.items)&&x.items.length)pq=x;pa=JSON.parse(localStorage.getItem(LK+'.pa')||'{}')||{}}catch(e){}
-const savePQ=()=>{try{localStorage.setItem(LK+'.pq',JSON.stringify(pq));localStorage.setItem(LK+'.pa',JSON.stringify(pa))}catch(e){}};
+const stdItems=()=>STDQ.map((q,i)=>({id:'std'+i,q}));
+const CLOSED=['Rejected','Withdrawn'];
+let gen={items:stdItems(),att:{}},pSel='general',qcur=null,tStart=0,tTick=null,appsReady=!window.claude?.use;
+try{
+  const x=JSON.parse(localStorage.getItem(LK+'.pq')||'null'),y=JSON.parse(localStorage.getItem(LK+'.pa')||'{}');
+  if(x&&Array.isArray(x.items)&&x.items.length){gen.items=x.items;gen.job=x.job||'';gen.legacy=x.src==='job'}
+  if(y&&typeof y==='object')gen.att=y;
+  pSel=localStorage.getItem(LK+'.pSel')||'general';
+}catch(e){}
+const saveGen=()=>{try{localStorage.setItem(LK+'.pq',JSON.stringify({src:gen.legacy?'job':'std',job:gen.job||'',items:gen.items}));localStorage.setItem(LK+'.pa',JSON.stringify(gen.att))}catch(e){}};
+const appName=a=>[a.company,a.role].filter(Boolean).join(' · ')||'Untitled application';
+const appOf=id=>id&&id!=='general'?apps.find(a=>a.id===id)||null:null;
+const selApp=()=>appOf(pSel);
+// the question set for an application lives on the application itself, so it syncs with it
+function PS(id=pSel){const a=appOf(id);if(!a)return gen;const p=a.practice&&typeof a.practice==='object'?a.practice:(a.practice={});if(!Array.isArray(p.items))p.items=[];if(!p.att||typeof p.att!=='object')p.att={};return p}
+function saveP(id=pSel){const a=appOf(id);if(a)putApp(a);else saveGen()}
+function setSel(id){pSel=id||'general';qcur=null;try{localStorage.setItem(LK+'.pSel',pSel)}catch(e){}}
+function pracStats(p){const done=p.items.filter(i=>p.att[i.id]),sc=done.map(i=>p.att[i.id].score).filter(v=>v!=null);return{n:p.items.length,done:done.length,avg:sc.length?(sc.reduce((a,b)=>a+b,0)/sc.length).toFixed(1):null}}
+// a question set made before sets were per application moves onto its application when one matches
+function migrateLegacy(){
+  if(!gen.legacy||!appsReady)return;
+  const j=String(gen.job||'').toLowerCase();
+  const a=j&&apps.find(x=>!(x.practice?.items?.length)&&((x.role&&j.includes(x.role.toLowerCase()))||(x.company&&j.includes(x.company.toLowerCase()))));
+  if(a){const ids=new Set(gen.items.map(i=>i.id));a.practice={items:gen.items,att:Object.fromEntries(Object.entries(gen.att).filter(([k])=>ids.has(k)))};putApp(a);
+    gen={items:stdItems(),att:Object.fromEntries(Object.entries(gen.att).filter(([k])=>!ids.has(k)))};}
+  else gen.legacy=false;
+  saveGen();
+}
+function renderSel(){
+  const list=[...apps].sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const opt=a=>{const n=a.practice?.items?.length||0;return`<option value="${esc(a.id)}">${esc(appName(a))} (${esc(a.stage||'Interested')}${n?`, ${n} question${n===1?'':'s'}`:''})</option>`};
+  const live=list.filter(a=>!CLOSED.includes(a.stage)),closed=list.filter(a=>CLOSED.includes(a.stage));
+  $('pSet').innerHTML=`<option value="general">General practice</option>${live.length?`<optgroup label="Applications">${live.map(opt).join('')}</optgroup>`:''}${closed.length?`<optgroup label="Closed applications">${closed.map(opt).join('')}</optgroup>`:''}`;
+  $('pSet').value=selApp()?pSel:'general';
+}
 function renderQs(){
-  const t=B().title;
-  $('pJob').textContent=pq.src==='job'?`Questions for ${pq.job||'this job'}.`:`Standard data leadership questions.${t?` Or generate questions for ${t}.`:''}`;
-  $('qList').innerHTML=pq.items.map(x=>{const a=pa[x.id];return `<li class="${x.id===qcur?'on':''}"><button data-id="${esc(x.id)}"><span class="t" style="font-weight:600">${esc(x.q)}</span><span class="m">${x.tag?`<b>${esc(x.tag)}</b> · `:''}${a?`Practised · ${a.score?a.score+'/5':'feedback saved'}`:'Not practised'}</span></button></li>`}).join('');
+  renderSel();
+  const a=selApp(),p=PS(),st=pracStats(p);
+  const nd=a?.nextDate?new Date(a.nextDate+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
+  $('pJob').textContent=a?[a.next?`Next step: ${a.next}${nd?' on '+nd:''}.`:'',a.jd?'':'No job description saved for this application: add it in the Tracker so Claude can tailor questions and feedback.'].filter(Boolean).join(' '):'Standard data leadership questions. Pick an application to practise for a specific job.';
+  $('pProg').textContent=st.n?`${st.done} of ${st.n} practised${st.avg?` · average ${st.avg}/5`:''}`:'';
+  $('qGen').hidden=!(ai&&a);$('qGen').textContent=p.items.length?'More questions from the job':'Questions for this job';
+  $('qStd').textContent=a?'Add standard questions':'Reset to standard questions';
+  $('qSum').textContent=st.n?`${st.n} question${st.n===1?'':'s'}${st.done?`, ${st.done} practised`:''}`:'Questions';
+  $('qList').innerHTML=p.items.map(x=>{const t=p.att[x.id];return `<li class="${x.id===qcur?'on':''}"><button data-id="${esc(x.id)}"><span class="t" style="font-weight:600">${esc(x.q)}</span><span class="m">${x.tag?`<b>${esc(x.tag)}</b> · `:''}${t?`Practised${t.score?` · ${t.score}/5`:''}${t.best&&t.best>(t.score||0)?` (best ${t.best}/5)`:''}`:'Not practised'}</span></button></li>`}).join('')||'<li class="empty">No questions yet.</li>';
+  $('pMain').hidden=!qcur;$('pEmpty').hidden=!!qcur;
+  $('pEmpty').innerHTML=p.items.length?'<h3 style="font-size:24px">Pick a question</h3>':`<h3 style="font-size:24px">No questions for ${esc(a?appName(a):'this set')} yet</h3><p>Use the buttons on the left: ${ai&&a?'<b>Questions for this job</b> writes them from the job description, ':''}<b>${a?'Add standard questions':'Reset to standard questions'}</b> gives you the general set, and you can add questions you expect or were asked.</p>`;
 }
 function suggest(q){
-  const qw=new Set(words(q+' '+B().jd.slice(0,600)).map(stem));
+  const qw=new Set(words(q+' '+((selApp()?.jd)||B().jd).slice(0,600)).map(stem));
   return exps.map(e=>{const tw=words(textOf(e)+' '+(e.skills||[]).join(' ')).map(stem);let sc=0;for(const w of new Set(tw))if(qw.has(w))sc++;sc+=(strength(e)===1?3:strength(e)===2?1:0);return{e,sc}}).sort((a,b)=>b.sc-a.sc);
 }
+function fbHTML(r){
+  const L=v=>(Array.isArray(v)?v:[]).map(String).slice(0,3);
+  let h=`<div class="fb"><h3 style="font-size:20px">Quick checks</h3><ul>${(Array.isArray(r.ck)?r.ck:[]).map(([ok,t])=>`<li class="${ok?'ok':'no'}">${ok?'✓':'✗'} ${esc(String(t))}</li>`).join('')}</ul></div>`;
+  if(r.score!=null||r.verdict||L(r.strengths).length)h+=`<div class="fb"><div class="bar"><span class="score">${r.score??'–'}/5</span><span>${esc(r.verdict||'')}</span></div>${L(r.strengths).length?`<h3 style="font-size:17px;margin-top:12px">Working well</h3><ul>${L(r.strengths).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}${L(r.improve).length?`<h3 style="font-size:17px">Improve</h3><ul>${L(r.improve).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}${L(r.followUps).length?`<h3 style="font-size:17px">Be ready for</h3><ul>${L(r.followUps).map(v=>`<li>${esc(v)} <button type="button" class="ghost" data-fu="${esc(v)}">Practise this</button></li>`).join('')}</ul>`:''}</div>`;
+  if(r.note)h+=`<p class="hint">${esc(r.note)}</p>`;
+  return h;
+}
 function openQ(id){
-  qcur=id;const x=pq.items.find(i=>i.id===id);if(!x)return;
+  const p=PS(),x=p.items.find(i=>i.id===id);qcur=x?id:null;
+  if(!x){renderQs();return}
   $('qText').textContent=x.q;$('qWhy').textContent=x.why||'';$('qWhy').hidden=!x.why;
-  const ranked=suggest(x.q),prev=pa[id];
+  const ranked=suggest(x.q),prev=p.att[id];
   $('qStory').innerHTML=ranked.map((r,i)=>`<option value="${esc(r.e.id)}">${i<3?'Suggested: ':''}${esc(r.e.title||'Untitled')}</option>`).join('');
   if(prev?.story&&exps.some(e=>e.id===prev.story))$('qStory').value=prev.story;
-  notes();$('pAns').value=prev?.ans||'';$('pOut').innerHTML=prev?.fb||'';stopTimer();$('pTimer').textContent='0:00';renderQs();
+  notes();$('pAns').value=prev?.ans||'';$('pOut').innerHTML=prev?.r?fbHTML(prev.r):(pSel==='general'||!selApp())&&prev?.fb?prev.fb:'';
+  stopTimer();$('pTimer').textContent='0:00';$('pTimer').style.color='';renderQs();
 }
+function openFirst(){const p=PS();const n=p.items.find(i=>!p.att[i.id])||p.items[0];if(n)openQ(n.id);else{qcur=null;renderQs()}}
 function notes(){const e=exps.find(x=>x.id===$('qStory').value);$('qNotesBody').textContent=e?(e.v2m||[e.s&&'S: '+e.s,e.t&&'T: '+e.t,e.a&&'A: '+e.a,'R: '+(e.r||'(no result yet: worth fixing before the interview)')].filter(Boolean).join('\n\n')):''}
 $('qStory').onchange=notes;
-$('qList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(b){openQ(b.dataset.id);if($('pVoice').checked)say(curQ())}};
-$('qStd').onclick=()=>{pq={src:'std',items:STDQ.map((q,i)=>({id:'std'+i,q}))};savePQ();openQ(pq.items[0].id)};
+$('pSet').onchange=()=>{if(listening&&dict)dict.stop().catch(()=>{});if(tts)tts.stop().catch(()=>{});setSel($('pSet').value);sess=[];renderSess();openFirst()};
+const narrow=()=>matchMedia('(max-width:860px)').matches;
+if(narrow())$('qBox').open=false;
+$('qList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(b){openQ(b.dataset.id);if($('pVoice').checked)say(curQ());if(narrow()){$('qBox').open=false;$('qText').scrollIntoView({block:'start'})}}};
+$('qStd').onclick=()=>{
+  const a=selApp(),p=PS();
+  if(a){const have=new Set(p.items.map(i=>i.q));const add=stdItems().filter(i=>!have.has(i.q)).map(i=>({...i,tag:'Standard'}));p.items.push(...add);saveP();toast(add.length?`Added ${add.length} standard questions`:'The standard questions are already here');if(!qcur&&add[0])openQ(add[0].id);else renderQs();return}
+  const old=gen.items;gen.items=stdItems();saveGen();openFirst();toast('General set reset to the standard questions',()=>{gen.items=old;saveGen();openFirst()});
+};
 $('qGen').onclick=async()=>{
-  const b=B();if(!b.jd.trim()){toast('Paste the job description in Build a CV first');return}if(!ai)return;
+  const sid=pSel,a=selApp();if(!a||!ai)return;
+  if(!(a.jd||'').trim()&&!a.role){toast('Add the job description to this application in the Tracker first');return}
   $('qGen').disabled=true;$('pJob').textContent='Claude is preparing questions…';
-  try{const r=await ai.json(`You are on the interview panel for this role. Write the 10 competency and scenario questions you would most likely ask, mixing behavioural ("Tell me about a time...") with role-specific scenarios. Short, natural wording.
-JOB TITLE: ${b.title}
-ADVERT:
-${b.jd.slice(0,8000)}
-Return JSON only: {"questions":[""]}`,{modelTier:'default'});
-    const qs=(Array.isArray(r?.questions)?r.questions:[]).filter(q=>typeof q==='string'&&q.trim()).slice(0,12);
+  try{const r=await ai.json(`You are on the interview panel for this role. Write the 10 competency and scenario questions you would most likely ask, mixing behavioural ("Tell me about a time...") with role-specific scenarios. Short, natural wording. Do not repeat any EXISTING question.
+ROLE: ${a.role||'(not given)'}
+ORGANISATION: ${a.company||'(not given)'}
+JOB DESCRIPTION:
+${(a.jd||'').slice(0,8000)}
+${a.notes?`CANDIDATE'S NOTES ON THIS APPLICATION (interview format, feedback): ${a.notes.slice(0,2000)}\n`:''}EXISTING: ${JSON.stringify(PS(sid).items.map(i=>i.q))}
+Return JSON only: {"questions":[{"q":"","tag":"the competency in one or two words","why":"why the panel would ask it, under 20 words"}]}`,{modelTier:'default'});
+    const qs=(Array.isArray(r?.questions)?r.questions:[]).map(v=>typeof v==='string'?{q:v}:v).filter(v=>v&&typeof v.q==='string'&&v.q.trim()).slice(0,12);
     if(!qs.length)throw{};
-    const k=uid();pq={src:'job',job:b.title||'this job',items:qs.map((q,i)=>({id:k+i,q:q.trim()}))};savePQ();openQ(pq.items[0].id);
+    const p=PS(sid),have=new Set(p.items.map(i=>i.q.trim().toLowerCase())),k=uid();
+    const add=qs.filter(v=>!have.has(v.q.trim().toLowerCase())).map((v,i)=>({id:k+i,q:v.q.trim(),tag:String(v.tag||''),why:String(v.why||'')}));
+    p.items.push(...add);saveP(sid);
+    if(pSel===sid){if(add[0])openQ(add[0].id);else renderQs()}
+    toast(`Added ${add.length} question${add.length===1?'':'s'} for ${appName(a)}`);
   }catch(e){toast(e?.code==='rate_limited'?'Claude is busy: try again in a minute':'Could not generate questions');renderQs()}
   $('qGen').disabled=false;
 };
+$('qAddF').onsubmit=ev=>{ev.preventDefault();const q=$('qAdd').value.trim();if(!q)return;const p=PS(),x={id:uid(),q,tag:'My question'};p.items.push(x);saveP();$('qAdd').value='';openQ(x.id)};
+$('qDel').onclick=()=>{
+  const sid=pSel,p=PS(),i=p.items.findIndex(x=>x.id===qcur);if(i<0)return;
+  const [gone]=p.items.splice(i,1),att=p.att[gone.id];delete p.att[gone.id];saveP();
+  const n=p.items[i]||p.items[i-1];if(n)openQ(n.id);else{qcur=null;renderQs()}
+  toast('Question removed',()=>{const q=PS(sid);q.items.splice(i,0,gone);if(att)q.att[gone.id]=att;saveP(sid);if(pSel===sid)openQ(gone.id)});
+};
 const pv=()=>$('pVoice').checked;
-const curQ=()=>pq.items.find(x=>x.id===qcur)?.q||'';
-$('pNext').onclick=()=>{const i=pq.items.findIndex(x=>x.id===qcur);const n=pq.items[(i+1)%pq.items.length];if(n){openQ(n.id);if(pv())say(n.q)}};
+const curQ=()=>PS().items.find(x=>x.id===qcur)?.q||'';
+$('pNext').onclick=()=>{const p=PS(),i=p.items.findIndex(x=>x.id===qcur);const n=p.items[(i+1)%p.items.length];if(n){openQ(n.id);if(pv())say(n.q)}};
 $('pHear').onclick=()=>say(curQ());
 $('pVoice').onchange=()=>{const v=pv();try{const o=JSON.parse(localStorage.getItem(VK)||'{}');o.p=v;localStorage.setItem(VK,JSON.stringify(o))}catch(e){}micLabels();if(v)say(curQ())};
 function startTimer(){if(tTick)return;tStart=Date.now();tTick=setInterval(()=>{const s=Math.floor((Date.now()-tStart)/1000);$('pTimer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('pTimer').style.color=s>150?'var(--redink)':''},500)}
@@ -1379,9 +1486,9 @@ function checks(ans){
   const tail=ans.slice(Math.floor(ans.length*0.6));
   return[
     [w>=150&&w<=380,`About ${mins>=1?Math.floor(mins)+" min "+Math.round((mins%1)*60)+" sec":Math.max(5,Math.round(mins*60))+" seconds"} spoken (${w} words). Aim for 90 seconds to 2½ minutes.`],
-    [I>=we,`"I" ${I} times, "we/our" ${we} times. ${I>=we?'Good ownership.':'Say what you did, not just the team.'}`],
+    [I>=we,`"I" ${I} time${I===1?'':'s'}, "we/our" ${we} time${we===1?'':'s'}. ${I>=we?'Good ownership.':'Say what you did, not just the team.'}`],
     [hasNum(ans),hasNum(ans)?'Includes a number.':'No numbers: add one measurable result, even "about" or a range.'],
-    [/result|outcome|which meant|so that|led to|saved|reduced|increased|approved|adopted/i.test(tail)||hasNum(tail),'Ends on the result.']
+    [/result|outcome|which meant|so that|led to|saved|reduced|increased|approved|adopted|learn/i.test(tail)||hasNum(tail),'Ends on the result or what you learned.']
   ];
 }
 let sess=[],fbBusy=false;
@@ -1406,39 +1513,37 @@ function spoken(r){
   return p.join(' ');
 }
 $('pOut').onclick=ev=>{const b=ev.target.closest('button[data-fu]');if(!b)return;
-  const q=b.dataset.fu,i=pq.items.findIndex(x=>x.id===qcur),x={id:uid(),q};
-  pq.items.splice(i+1,0,x);savePQ();openQ(x.id);if(pv())say(q)};
+  const q=b.dataset.fu,p=PS(),i=p.items.findIndex(x=>x.id===qcur);
+  if(p.items.some(x=>x.q===q)){openQ(p.items.find(x=>x.q===q).id);if(pv())say(q);return}
+  const x={id:uid(),q,tag:'Follow-up'};p.items.splice(i+1,0,x);saveP();openQ(x.id);if(pv())say(q)};
 $('pFb').onclick=async()=>{
-  if(fbBusy)return;fbBusy=true;
+  if(fbBusy)return;fbBusy=true;$('pFb').disabled=true;
   try{const r=await feedback();if(r){sess.push({q:r.q,score:r.score,ok:r.ck.filter(c=>c[0]).length,improve:r.improve[0]||''});renderSess();if(pv())say(spoken(r))}}
-  finally{fbBusy=false}
+  finally{fbBusy=false;$('pFb').disabled=false}
 };
 async function feedback(){
   const ans=$('pAns').value.trim();if(!ans){toast('Answer the question first');return null}
   if(listening&&dict){try{await dict.stop()}catch(e){}}
   stopTimer();
-  const x=pq.items.find(i=>i.id===qcur);if(!x)return null;
-  const ck=checks(ans),res={q:x.q,ck,score:null,verdict:'',strengths:[],improve:[],followUps:[]};
-  let html=`<div class="fb"><h3 style="font-size:20px">Quick checks</h3><ul>${ck.map(([ok,t])=>`<li class="${ok?'ok':'no'}">${ok?'✓':'✗'} ${esc(t)}</li>`).join('')}</ul></div>`;
-  $('pOut').innerHTML=html+(ai?'<p class="hint">Claude is reviewing your answer…</p>':'');
-  let score=null;
+  const sid=pSel,qid=qcur,a=selApp(),x=PS(sid).items.find(i=>i.id===qid);if(!x)return null;
+  const story=$('qStory').value,ck=checks(ans),res={q:x.q,ck,score:null,verdict:'',strengths:[],improve:[],followUps:[]};
+  $('pOut').innerHTML=fbHTML(res)+(ai?'<p class="hint">Claude is reviewing your answer…</p>':'');
   if(ai){
-    const e=exps.find(y=>y.id===$('qStory').value);
+    const e=exps.find(y=>y.id===story);
     try{const r=await ai.json(`You are an experienced interviewer for senior data and AI leadership roles. Assess this spoken answer. Be specific and kind but direct. Judge: relevance to the question, clear STAR structure (a short closing Reflection on what they learned is a plus), personal ownership, measurable result, executive presence, and length (90-150 seconds is ideal).
 QUESTION: ${x.q}
-JOB: ${B().title||'(not given)'}
-CANDIDATE'S STORY NOTES (for fact-checking only): ${e?JSON.stringify({situation:e.s,task:e.t,action:e.a,result:e.r}):'none'}
+${x.why?`WHY THE PANEL ASKS IT: ${x.why}\n`:''}JOB: ${a?`${a.role||'(role not given)'} at ${a.company||'(organisation not given)'}`:(B().title||'(not given)')}
+${a?.jd?`JOB DESCRIPTION (excerpt): ${a.jd.slice(0,1500)}\n`:''}CANDIDATE'S STORY NOTES (for fact-checking only): ${e?JSON.stringify({situation:e.s,task:e.t,action:e.a,result:e.r}):'none'}
 ANSWER:
 ${ans.slice(0,6000)}
 Return JSON only: {"score":1-5,"verdict":"one sentence","strengths":["max 3"],"improve":["max 3, each a concrete fix"],"followUps":["2 probing follow-up questions the panel might ask"]}`,{modelTier:'default'});
-      const L=a=>(Array.isArray(a)?a:[]).filter(v=>typeof v==='string').slice(0,3);
-      score=Number.isFinite(+r?.score)?Math.max(1,Math.min(5,Math.round(+r.score))):null;
-      Object.assign(res,{score,verdict:typeof r?.verdict==='string'?r.verdict:'',strengths:L(r?.strengths),improve:L(r?.improve),followUps:L(r?.followUps)});
-      html+=`<div class="fb"><div class="bar"><span class="score">${score??'–'}/5</span><span>${esc(typeof r?.verdict==='string'?r.verdict:'')}</span></div>${L(r?.strengths).length?`<h3 style="font-size:17px;margin-top:12px">Working well</h3><ul>${L(r.strengths).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}${L(r?.improve).length?`<h3 style="font-size:17px">Improve</h3><ul>${L(r.improve).map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}${L(r?.followUps).length?`<h3 style="font-size:17px">Be ready for</h3><ul>${L(r.followUps).map(v=>`<li>${esc(v)} <button type="button" class="ghost" data-fu="${esc(v)}">Practise this</button></li>`).join('')}</ul>`:''}</div>`;
-    }catch(err){html+=`<p class="hint">${err?.code==='rate_limited'?'Claude is busy: try again in a minute.':'Claude could not review this time.'}</p>`}
+      const L=v=>(Array.isArray(v)?v:[]).filter(s=>typeof s==='string').slice(0,3);
+      Object.assign(res,{score:Number.isFinite(+r?.score)?Math.max(1,Math.min(5,Math.round(+r.score))):null,verdict:typeof r?.verdict==='string'?r.verdict:'',strengths:L(r?.strengths),improve:L(r?.improve),followUps:L(r?.followUps)});
+    }catch(err){res.note=err?.code==='rate_limited'?'Claude is busy: try again in a minute.':'Claude could not review this time.'}
   }
-  $('pOut').innerHTML=html;
-  pa[qcur]={ans,story:$('qStory').value,score,fb:html,at:Date.now()};savePQ();renderQs();
+  const p=PS(sid),prev=p.att[qid];
+  p.att[qid]={ans,story,score:res.score,r:res,at:Date.now(),n:(prev?.n||0)+1,best:Math.max(prev?.best||0,res.score||0)||null};saveP(sid);
+  if(pSel===sid&&qcur===qid){$('pOut').innerHTML=fbHTML(res);renderQs()}
   return res;
 }
 
@@ -1708,13 +1813,14 @@ function show(){
   $('vExp').hidden=r!=='exp';$('vCoach').hidden=r!=='coach';$('vCov').hidden=r!=='coverage';$('vPrac').hidden=r!=='practice';$('vTrack').hidden=r!=='tracker';$('vImp').hidden=r!=='import';$('vBuild').hidden=r!=='build';$('vProf').hidden=r!=='profile';
   const cur2=isLet()?'letter':r==='import'?'exp':r;
   [['navExp','exp'],['navCoach','coach'],['navCov','coverage'],['navPrac','practice'],['navTrack','tracker'],['navBuild','build'],['navLet','letter'],['navProf','profile']].forEach(([id,k])=>k===cur2?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
+  {const nv=document.querySelector('nav'),ca=nv.querySelector('a[aria-current=page]');if(ca&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=ca.offsetLeft-nv.offsetLeft-(nv.clientWidth-ca.offsetWidth)/2}
   if(r!=='exp'&&dirty)save(true);
   $('letOpts').hidden=!isLet();$('cvOpts').hidden=isLet();
   $('aiBtn').textContent=isLet()?'Write with Claude':'Tailor wording with Claude';$('aiStatus').textContent='';$('wc').textContent='';
   $('vBuild').querySelector('h2').textContent=isLet()?'Letter for a job':'Match to a job';
   if(r==='build')build();
   if(r==='coverage')renderCoverage();
-  if(r==='practice'){if(!qcur||!pq.items.some(x=>x.id===qcur))openQ(pq.items[0].id);else renderQs()}
+  if(r==='practice'){migrateLegacy();if(!qcur||!PS().items.some(x=>x.id===qcur))openFirst();else renderQs()}
   if(r==='tracker')renderApps(!aDirty);
   if(r!=='tracker'&&aDirty)saveApp(true);
   if(r==='profile')bkInfo();
@@ -1734,7 +1840,7 @@ const inArtifact=!!window.claude?.use;
 if(!inArtifact)$('printBtn').hidden=false;
 connect();
 if(inArtifact){
-  claude.use('sample').then(s=>{if(s){ai=s;$('aiBtn').hidden=$('evBtn').hidden=$('qGen').hidden=false;if(route()==='coach'){$('cMode').textContent='';if(cid&&chat.length===1&&chat[0].f&&!busy){chat=[];saveChat();ask()}}}}).catch(()=>{});
+  claude.use('sample').then(s=>{if(s){ai=s;$('aiBtn').hidden=$('evBtn').hidden=false;if(route()==='practice')renderQs();if(route()==='coach'){$('cMode').textContent='';if(cid&&chat.length===1&&chat[0].f&&!busy){chat=[];saveChat();ask()}}}}).catch(()=>{});
   claude.use('dictation').then(d=>{if(!d)return;dict=d;document.querySelectorAll('[data-mic]').forEach(b=>b.hidden=false);
     d.onPartial(({text})=>{if(dictT)dictT.partial.textContent=text||''});
     d.onFinal(({text})=>{if(!dictT)return;const ta=dictT.ta,v=ta.value,add=String(text||'');ta.value=v&&!/\s$/.test(v)?v+(add.startsWith(' ')?'':' ')+add:v+add.trimStart();dictT.partial.textContent='';ta.dispatchEvent(new Event('input',{bubbles:true}))});
