@@ -38,7 +38,8 @@ Open `index.html` in any browser. No install, no server.
   CSV (columns such as Title, Organisation, Situation, Action, Result, Skills) and JSON work without Claude.
 - **Tracker**: applications by stage with the stories, CV and letter used. Warns before reusing a story with the same
   company and shows which stories got you to interview. "Save to tracker" in the CV builder records them.
-  Each application shows its interview practice progress.
+  Each application shows its interview practice progress. Stage tiles (including Closed, for rejected or
+  withdrawn) count applications and filter the list.
 - **Log a quick win**: three questions to capture an achievement while it's fresh, with a monthly reminder.
 - **Story lengths**: 30-second and 2-minute spoken versions for each story.
 - **Exports**: Word (.docx) as well as text, Markdown and HTML; "Check evidence" maps the advert's real needs to your stories.

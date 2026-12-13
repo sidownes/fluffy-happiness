@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STAR experience bank</title>
-<meta name="claude:search" content="A personal library of career experiences written in STAR format (situation, task, action, result) that builds a tailored CV for each job application. An interview coach fills missing results, a coverage map shows gaps, a spoken interview practice reads questions aloud, takes answers by voice and scores them, an import screen reads CVs and documents to bulk add or improve stories, and a tracker follows each application. Paste a job description, see which experiences match its keywords and which gaps remain, pick the strongest stories, and get a ready-to-copy CV and a matching cover letter built from the same stories. Clean Swiss-style layout in black, white and signal red; also known as a resume builder, achievement log or brag document.">
+<meta name="claude:search" content="A personal bank of career stories in STAR format (situation, task, action, result) that builds a tailored CV and cover letter for each job. A coach fills missing results, a coverage map shows gaps, interview practice keeps questions and scored answers for each application and can run aloud by voice, an import screen bulk adds or improves stories, and a tracker follows applications. Swiss-style black, white and signal red, with a logo of four lines ending in a red result line; also called a resume builder or brag document.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cstyle%3E.k%7Bfill:%23111%7D@media(prefers-color-scheme:dark)%7B.k%7Bfill:%23f2f2f2%7D%7D%3C/style%3E%3Crect class='k' width='9' height='4.5'/%3E%3Crect class='k' y='6.5' width='13' height='4.5'/%3E%3Crect class='k' y='13' width='18' height='4.5'/%3E%3Crect y='19.5' width='24' height='4.5' fill='%23e4002b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
@@ -28,6 +29,7 @@ label{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}
 header{border-top:8px solid var(--ink);padding:16px max(4vw,16px) 0;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;border-bottom:1px solid var(--line)}
 header h1{font-size:clamp(28px,4vw,40px);padding-bottom:12px}
 header h1 b{color:var(--red)}
+header h1{display:flex;align-items:center;gap:.3em}.logo{height:.8em;width:auto;flex:none;fill:currentColor}.logo .r{fill:var(--red)}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;color:var(--ink);text-decoration:none;font-weight:700;border-bottom:4px solid transparent}
 nav a[aria-current=page]{border-color:var(--red)}
@@ -36,7 +38,8 @@ main{padding:0 max(4vw,16px) 48px;max-width:1400px}
 [hidden]{display:none!important}
 .cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 40px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px){header{gap:0 16px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px);width:calc(100% + 2*max(4vw,16px))}nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:0 10px;flex:none}.covrow{grid-template-columns:minmax(0,1fr);gap:4px}#sync{margin-left:0;padding:6px 0 10px}}
+@media(max-width:1140px){header{align-items:center}#sync{order:1;padding-bottom:12px}nav{order:2;width:calc(100% + 14px);margin-left:-14px}#ttsStop{order:3}}
+@media(max-width:700px){header{gap:0 16px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px);width:calc(100% + 2*max(4vw,16px))}nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:0 10px;flex:none}main .covrow{grid-template-columns:minmax(0,1fr);gap:4px}#sync{margin-left:0;padding:6px 0 10px}}
 #qBox{margin-top:16px;border-top:0;padding-top:0}
 #qBox>summary{font-size:14px;color:var(--mut)}
 .side{padding-top:24px}
@@ -76,7 +79,7 @@ main{padding:0 max(4vw,16px) 48px;max-width:1400px}
 .sb{all:unset;cursor:pointer;display:inline-block;font-size:13px;padding:3px 8px;margin:3px 4px 0 0;border:1px solid var(--line)}
 .sb.s1{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sb:focus-visible{outline:3px solid var(--red)}
-.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:4px;margin-top:16px}
+.pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:16px}
 .pipe button{all:unset;cursor:pointer;padding:8px 6px;background:var(--grey);text-align:left;box-sizing:border-box}
 .pipe button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pipe b{display:block;font-size:24px;font-stretch:112%;line-height:1}
@@ -160,11 +163,13 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
 .voice .check{margin:0}
 .big{min-height:56px;font-size:18px;padding:0 24px}
 @media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
+@media(pointer:coarse),(max-width:700px){.mic,summary,.check{min-height:44px}summary{padding-block:10px}.sb{padding:12px 10px}}
+#jsonBox{font-size:14px}@media(pointer:coarse),(max-width:700px){#jsonBox{font-size:16px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>STAR <b>bank</b></h1>
+  <h1><svg class="logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="9" height="4.5"/><rect y="6.5" width="13" height="4.5"/><rect y="13" width="18" height="4.5"/><rect y="19.5" width="24" height="4.5" class="r"/></svg><span>STAR <b>bank</b></span></h1>
   <nav aria-label="Views">
     <a href="#experiences" id="navExp">Experiences</a>
     <a href="#coach" id="navCoach">Coach</a>
@@ -312,7 +317,7 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <label for="pAns">Your answer, spoken or typed (aim for about two minutes)</label>
       <textarea id="pAns" style="min-height:200px"></textarea>
       <div id="pPartial" class="hint" aria-live="polite"></div>
-      <div class="bar" style="margin-top:8px"><button type="button" id="pMic" data-mic hidden>Dictate</button><span class="hint" id="pTimer">0:00</span><button class="pri" type="button" id="pFb">Get feedback</button><button type="button" class="ghost" id="pNext">Next question</button><button type="button" class="ghost" id="qDel">Remove question</button></div>
+      <div class="bar" style="margin-top:8px"><button type="button" id="pMic" data-mic hidden>Dictate</button><span class="hint" id="pTimer">0:00</span><button class="pri" type="button" id="pFb">Get feedback</button><button type="button" class="ghost" id="pNext">Next question</button><button type="button" class="ghost" id="qDel" style="margin-left:auto">Remove question</button></div>
       <div class="bar" style="margin-top:8px"><span class="hint" id="pSess" style="margin:0"></span><button type="button" id="pSumBtn" hidden>Hear session summary</button></div>
       <div id="pOut"></div>
       </div>
@@ -454,7 +459,7 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <p class="hint">Copy everything as JSON to keep a backup, or paste a backup to restore it. Importing adds experiences; it never deletes. To pull stories from CVs, documents or a spreadsheet, use <a href="#import">Import files</a>.</p>
       <div class="bar" style="margin-top:8px"><button type="button" id="expJson">Copy all as JSON</button><button type="button" id="impJson">Import pasted JSON</button></div>
       <label for="jsonBox">JSON</label>
-      <textarea id="jsonBox" style="min-height:140px;font-family:ui-monospace,monospace;font-size:14px"></textarea>
+      <textarea id="jsonBox" style="min-height:140px;font-family:ui-monospace,monospace"></textarea>
       <div class="bar" style="margin-top:12px"><button type="button" id="dlJson">Download backup file</button><button type="button" id="driveBk" hidden>Back up to Google Drive</button></div>
       <p class="hint" id="bkState">Save the backup file into iCloud Drive, Dropbox or any synced folder.</p>
     </details>
@@ -1190,10 +1195,10 @@ $('aStage').innerHTML=STAGES.map(x=>`<option>${x}</option>`).join('');
 let curApp=null,aDirty=false,stageF=null;
 const AF={company:'aCo',role:'aRole',stage:'aStage',applied:'aDate',next:'aNext',nextDate:'aNextD',notes:'aNotes',jd:'aJd',cv:'aCv',letter:'aLet'};
 function renderApps(refill){
-  const counts=STAGES.map(st=>apps.filter(a=>(a.stage||'Interested')===st).length);
-  $('aPipe').innerHTML=STAGES.slice(0,5).map((st,i)=>`<button type="button" data-st="${st}" aria-pressed="${stageF===st}"><b>${counts[i]}</b><span>${st}</span></button>`).join('');
-  const list=[...apps].filter(a=>!stageF||(a.stage||'Interested')===stageF).sort((a,b)=>(b.updated||0)-(a.updated||0));
-  $('aList').innerHTML=list.map(a=>`<li class="${a.id===curApp?'on':''}"><button data-id="${esc(a.id)}"><span class="t">${esc(a.company||'Company')}${a.role?' · '+esc(a.role):''}</span><span class="m">${esc(a.stage||'Interested')}${a.next?' · next: '+esc(a.next):''}${a.nextDate?' '+esc(new Date(a.nextDate+'T12:00').toLocaleDateString()):''}</span></button></li>`).join('')||'<li class="empty">No applications yet. Use Save to tracker in the CV builder, or add one here.</li>';
+  const inSt=(a,st)=>st==='Closed'?['Rejected','Withdrawn'].includes(a.stage):(a.stage||'Interested')===st;
+  $('aPipe').innerHTML=[...STAGES.slice(0,5),'Closed'].map(st=>`<button type="button" data-st="${st}" aria-pressed="${stageF===st}"><b>${apps.filter(a=>inSt(a,st)).length}</b><span>${st}</span></button>`).join('');
+  const list=[...apps].filter(a=>!stageF||inSt(a,stageF)).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('aList').innerHTML=list.map(a=>`<li class="${a.id===curApp?'on':''}"><button data-id="${esc(a.id)}"><span class="t">${esc(a.company||'Company')}${a.role?' · '+esc(a.role):''}</span><span class="m">${esc(a.stage||'Interested')}${a.next?' · next: '+esc(a.next):''}${a.nextDate?' '+esc(new Date(a.nextDate+'T12:00').toLocaleDateString()):''}</span></button></li>`).join('')||(stageF&&apps.length?'<li class="empty">No applications here. Press the tile again to show all.</li>':'<li class="empty">No applications yet. Use Save to tracker in the CV builder, or add one here.</li>');
   const wins={};apps.filter(a=>['Interview','Offer'].includes(a.stage)).forEach(a=>(a.stories||[]).forEach(id=>wins[id]=(wins[id]||0)+1));
   const top=Object.entries(wins).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,n])=>[exps.find(e=>e.id===id),n]).filter(x=>x[0]);
   $('aWin').innerHTML=top.length?`<h3 style="font-size:18px;margin-top:24px">Stories behind your interviews</h3><ul class="list">${top.map(([e,n])=>`<li><button data-story="${esc(e.id)}"><span class="t">${esc(e.title)}</span><span class="m">${n} application${n===1?'':'s'} reached interview or offer</span></button></li>`).join('')}</ul>`:'';
