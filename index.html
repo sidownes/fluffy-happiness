@@ -290,6 +290,7 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
     </div>
     <div style="padding-top:24px">
       <h3 id="qText" style="font-size:clamp(22px,3vw,30px)">Pick a question</h3>
+      <p class="note" id="qWhy" hidden></p>
       <div class="voice" id="pVoiceBox" hidden>
         <label class="check"><input type="checkbox" id="pVoice"> Spoken interview</label>
         <button type="button" id="pHear" data-tts hidden>Hear question</button>
@@ -532,7 +533,10 @@ async function pullInbox(u){
     const may=(cur,k,was)=>!String(cur??'').trim()||(was&&k in was&&cur===was[k]);
     for(const d of docs){
       const x={...d.data()},path='inbox/'+d.id,was=x.ifWas||null;
-      if(d.id==='_profile'){
+      if(d.id==='_practice'){
+        const items=(Array.isArray(x.items)?x.items:[]).filter(i=>i&&typeof i.q==='string'&&i.q.trim()).slice(0,30);
+        if(items.length){const k=uid();pq={src:'job',job:String(x.job||'this job'),items:items.map((i,n)=>({id:k+n,q:i.q.trim(),tag:String(i.tag||''),why:String(i.why||'')}))};qcur=null;savePQ();if(route()==='practice')openQ(pq.items[0].id);else renderQs();toast(`${items.length} practice questions for ${pq.job} are ready in Practice`)}
+      }else if(d.id==='_profile'){
         let ch=false;for(const k of Object.keys(P))if(x[k]&&may(profile[k],k,was)&&profile[k]!==x[k]){profile[k]=String(x[k]);ch=true}
         if(ch){await putProf();fillProf()}
       }else if(x&&x.id&&x.mode==='update'){
@@ -1329,7 +1333,7 @@ const savePQ=()=>{try{localStorage.setItem(LK+'.pq',JSON.stringify(pq));localSto
 function renderQs(){
   const t=B().title;
   $('pJob').textContent=pq.src==='job'?`Questions for ${pq.job||'this job'}.`:`Standard data leadership questions.${t?` Or generate questions for ${t}.`:''}`;
-  $('qList').innerHTML=pq.items.map(x=>{const a=pa[x.id];return `<li class="${x.id===qcur?'on':''}"><button data-id="${esc(x.id)}"><span class="t" style="font-weight:600">${esc(x.q)}</span><span class="m">${a?`Practised · ${a.score?a.score+'/5':'feedback saved'}`:'Not practised'}</span></button></li>`}).join('');
+  $('qList').innerHTML=pq.items.map(x=>{const a=pa[x.id];return `<li class="${x.id===qcur?'on':''}"><button data-id="${esc(x.id)}"><span class="t" style="font-weight:600">${esc(x.q)}</span><span class="m">${x.tag?`<b>${esc(x.tag)}</b> · `:''}${a?`Practised · ${a.score?a.score+'/5':'feedback saved'}`:'Not practised'}</span></button></li>`}).join('');
 }
 function suggest(q){
   const qw=new Set(words(q+' '+B().jd.slice(0,600)).map(stem));
@@ -1337,7 +1341,7 @@ function suggest(q){
 }
 function openQ(id){
   qcur=id;const x=pq.items.find(i=>i.id===id);if(!x)return;
-  $('qText').textContent=x.q;
+  $('qText').textContent=x.q;$('qWhy').textContent=x.why||'';$('qWhy').hidden=!x.why;
   const ranked=suggest(x.q),prev=pa[id];
   $('qStory').innerHTML=ranked.map((r,i)=>`<option value="${esc(r.e.id)}">${i<3?'Suggested: ':''}${esc(r.e.title||'Untitled')}</option>`).join('');
   if(prev?.story&&exps.some(e=>e.id===prev.story))$('qStory').value=prev.story;
@@ -1420,7 +1424,7 @@ async function feedback(){
   let score=null;
   if(ai){
     const e=exps.find(y=>y.id===$('qStory').value);
-    try{const r=await ai.json(`You are an experienced interviewer for senior data and AI leadership roles. Assess this spoken answer. Be specific and kind but direct. Judge: relevance to the question, clear STAR structure, personal ownership, measurable result, executive presence, and length (90-150 seconds is ideal).
+    try{const r=await ai.json(`You are an experienced interviewer for senior data and AI leadership roles. Assess this spoken answer. Be specific and kind but direct. Judge: relevance to the question, clear STAR structure (a short closing Reflection on what they learned is a plus), personal ownership, measurable result, executive presence, and length (90-150 seconds is ideal).
 QUESTION: ${x.q}
 JOB: ${B().title||'(not given)'}
 CANDIDATE'S STORY NOTES (for fact-checking only): ${e?JSON.stringify({situation:e.s,task:e.t,action:e.a,result:e.r}):'none'}
