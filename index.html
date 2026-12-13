@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STAR experience bank</title>
-<meta name="claude:search" content="A personal bank of career stories in STAR format (situation, task, action, result) that builds a tailored CV and cover letter for each job. A coach fills missing results, a coverage map shows gaps, interview practice keeps questions and scored answers for each application and can run aloud by voice, an import screen bulk adds or improves stories, and a tracker follows applications. Swiss-style black, white and signal red, with a logo of four lines ending in a red result line; also called a resume builder or brag document.">
+<meta name="claude:search" content="A personal bank of career stories in STAR format (situation, task, action, result) that builds a tailored CV and cover letter for each job. A coach fills missing results, a coverage map shows gaps, interview practice keeps questions and scored answers for each application and can run aloud by voice, an import screen bulk adds or improves stories, and a tracker follows applications. Suggestions favour recent experience. Swiss-style black, white and signal red, with a logo of four lines ending in a red result line; also called a resume builder or brag document.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cstyle%3E.k%7Bfill:%23111%7D@media(prefers-color-scheme:dark)%7B.k%7Bfill:%23f2f2f2%7D%7D%3C/style%3E%3Crect class='k' width='9' height='4.5'/%3E%3Crect class='k' y='6.5' width='13' height='4.5'/%3E%3Crect class='k' y='13' width='18' height='4.5'/%3E%3Crect y='19.5' width='24' height='4.5' fill='%23e4002b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
@@ -273,7 +273,7 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
           <button type="button" class="ghost" id="cReset">Start over</button>
           <span class="hint" id="cMode"></span>
         </div>
-        <label class="check" id="cVoiceL" hidden><input type="checkbox" id="cVoice"> Voice mode: hear each question, answer out loud, and it sends when you stop</label>
+        <label class="check" id="cVoiceL" hidden><input type="checkbox" id="cVoice"> <span id="cVoiceT">Voice mode: hear each question, answer out loud, and it sends when you stop</span></label>
       </form>
       <div id="cProp" class="prop" hidden></div>
     </div>
@@ -307,10 +307,10 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
       <div id="pMain">
       <h3 id="qText" style="font-size:clamp(22px,3vw,30px)">Pick a question</h3>
       <p class="note" id="qWhy" hidden></p>
-      <div class="voice" id="pVoiceBox" hidden>
+      <div class="voice" id="pVoiceBox">
         <label class="check"><input type="checkbox" id="pVoice"> Spoken interview</label>
         <button type="button" id="pHear" data-tts hidden>Hear question</button>
-        <span class="hint" id="pVoiceHint" style="margin:0">Questions and feedback read aloud; you answer out loud.</span>
+        <span class="hint" id="pVoiceHint" style="margin:0;flex:1 1 260px">Questions and feedback read aloud; you answer out loud.</span>
       </div>
       <label for="qStory">Story to use</label><select id="qStory"></select>
       <details id="qNotes"><summary>My notes for this story</summary><div id="qNotesBody" style="white-space:pre-wrap;padding:8px 0"></div></details>
@@ -452,6 +452,9 @@ summary{font-weight:800;cursor:pointer;min-height:32px}
     <label for="pHist">Employment history (one per line)</label>
     <textarea id="pHist" placeholder="Role, Organisation, 2021 – present"></textarea>
     <p class="hint">Roles listed here appear even if no experience from that job is selected.</p>
+    <label for="pRecent">Focus on experience from the last</label>
+    <select id="pRecent" style="max-width:220px"><option value="5">5 years</option><option value="8">8 years</option><option value="10">10 years</option><option value="15">15 years</option><option value="0">Any time</option></select>
+    <p class="hint">CVs, letters, practice suggestions, the coach and coverage use stories from this period first. Older stories stay in your bank and can still be picked by hand; their jobs appear as one line under Earlier career.</p>
     <div class="edbar bar"><button class="pri" type="submit">Save profile</button><span class="hint" id="pState"></span></div>
 
     <details>
@@ -600,6 +603,29 @@ const hasNum=s=>/\d|£|\$|€|percent/i.test(s||'');
 const filled=e=>['s','t','a','r'].map(k=>!!(e[k]||'').trim());
 const fmtM=m=>{if(!m)return'';const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleDateString(undefined,{month:'short',year:'numeric'})};
 const period=e=>e.start||e.end?`${fmtM(e.start)} – ${e.end?fmtM(e.end):'present'}`:'';
+/* ---------- recency: suggestions favour recent experience ---------- */
+const ymY=v=>{const m=/^(\d{4})(?:-(\d{1,2}))?/.exec(v||'');return m?+m[1]+((m[2]?+m[2]:12)-1)/12:null};
+const nowY=()=>{const d=new Date();return d.getFullYear()+d.getMonth()/12};
+function histEnd(org){ // when a story has no dates: the matching job in Profile > Employment history (name or initials, e.g. NWF)
+  const o=String(org||'').trim().toLowerCase();if(o.length<2)return undefined;
+  for(const l of String(profile.history||'').split('\n')){
+    const ini=l.split(',').map(x=>x.trim().split(/\s+/).filter(w=>/^[A-Z]/.test(w)).map(w=>w[0]).join('').toLowerCase());
+    if(!l.toLowerCase().includes(o)&&!ini.includes(o))continue;
+    if(/present|current|to date|now\b/i.test(l))return null;
+    const ys=l.match(/\b(?:19|20)\d{2}\b/g);if(ys)return +ys[ys.length-1]+11/12;
+  }
+  return undefined;
+}
+function yrsAgo(e){ // years since the story ended; 0 for current or undated work
+  if(e.end){const y=ymY(e.end);if(y!=null)return Math.max(0,nowY()-y)}
+  if(e.start)return 0;
+  const h=histEnd(e.org);return h==null?0:Math.max(0,nowY()-h);
+}
+const recentY=()=>{const v=parseInt(profile.recent??'10',10);return v>0?v:Infinity};
+const sinceY=()=>{const r=recentY();return r===Infinity?null:Math.floor(nowY()-r)};
+const isRecent=e=>yrsAgo(e)<=recentY();
+const recW=e=>{const y=yrsAgo(e),r=recentY();if(y>r)return .3;return 1-.6*Math.min(1,y/Math.min(r,15))};
+const oldNote=()=>`older than ${recentY()} years`;
 const sentence=s=>{s=String(s||'').trim().replace(/\s+/g,' ');if(!s)return'';s=s.replace(/^I\s+/,'');s=s[0].toUpperCase()+s.slice(1);return/[.!?]$/.test(s)?s:s+'.'};
 const lower1=s=>s?s[0].toLowerCase()+s.slice(1):s;
 function autoBullet(e){
@@ -622,10 +648,10 @@ $('toastBtn').onclick=()=>{if(undoFn)undoFn();$('toast').hidden=true;undoFn=null
 const F={title:'fTitle',role:'fRole',org:'fOrg',start:'fStart',end:'fEnd',s:'fS',t:'fT',a:'fA',r:'fR',bullet:'fBullet',v30:'fV30',v2m:'fV2'};
 function renderList(){
   const q=$('q').value.trim().toLowerCase();
-  const sorted=[...exps].sort((a,b)=>(b.end||'9999').localeCompare(a.end||'9999')||(b.start||'').localeCompare(a.start||''));
+  const sorted=[...exps].sort((a,b)=>isRecent(b)-isRecent(a)||(b.end||'9999').localeCompare(a.end||'9999')||(b.start||'').localeCompare(a.start||''));
   const shown=sorted.filter(e=>!q||JSON.stringify(e).toLowerCase().includes(q));
   $('expEmpty').hidden=exps.length>0;nudge();
-  $('expList').innerHTML=shown.map(e=>`<li class="${e.id===cur?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · ')||'No role yet')}<span class="dots" aria-label="STAR sections filled: ${filled(e).filter(Boolean).length} of 4">${filled(e).map(f=>`<i class="${f?'f':''}"></i>`).join('')}</span>${e.example?' · example':''}${e.src?' · from '+esc(e.src):''}${!(e.r||'').trim()?' · <b>needs a result</b>':''}${usedIn(e.id)?' · used in '+usedIn(e.id):''}</span></button></li>`).join('')
+  $('expList').innerHTML=shown.map((e,i)=>`${!isRecent(e)&&(!i||isRecent(shown[i-1]))?`<li class="empty" style="padding:14px 0 6px">Older than ${recentY()} years: used only when you pick them</li>`:''}<li class="${e.id===cur?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · ')||'No role yet')}<span class="dots" aria-label="STAR sections filled: ${filled(e).filter(Boolean).length} of 4">${filled(e).map(f=>`<i class="${f?'f':''}"></i>`).join('')}</span>${e.example?' · example':''}${e.src?' · from '+esc(e.src):''}${!(e.r||'').trim()?' · <b>needs a result</b>':''}${usedIn(e.id)?' · used in '+usedIn(e.id):''}</span></button></li>`).join('')
     +(exps.length&&!shown.length?'<li class="empty">Nothing matches that search.</li>':'');
 }
 $('expList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;if(dirty&&!confirmLeave())return;open(b.dataset.id)};
@@ -712,15 +738,15 @@ const B=()=>({title:$('jTitle').value.trim(),jd:$('jd').value,max:+$('oMax').val
 function remember(){try{localStorage.setItem(LK+'.job',JSON.stringify({...B(),letter:LT(),trackId}))}catch(e){}}
 function build(){
   const b=B(),terms=jobTerms(b.jd);
-  const scored=exps.map(e=>({e,...score(e,terms)})).sort((x,y)=>y.s-x.s||(y.e.end||'9999').localeCompare(x.e.end||'9999'));
-  if(b.jd!==lastJD){lastJD=b.jd;aiOut=null;aiLet=null;picked=new Set(scored.slice(0,Math.min(b.max,scored.length)).map(x=>x.e.id))}
+  const scored=exps.map(e=>{const r=score(e,terms);return{e,...r,s:Math.round(r.s*recW(e)),old:!isRecent(e)}}).sort((x,y)=>x.old-y.old||y.s-x.s||yrsAgo(x.e)-yrsAgo(y.e));
+  if(b.jd!==lastJD){lastJD=b.jd;aiOut=null;aiLet=null;picked=new Set(scored.filter(x=>!x.old).slice(0,b.max).map(x=>x.e.id))}
   const covered=new Set(scored.filter(x=>picked.has(x.e.id)).flatMap(x=>x.hits));
   const pskill=splitList(profile.skills).map(s=>s.toLowerCase());
   terms.forEach(t=>{if(pskill.some(s=>s.includes(t.k)||t.k.includes(s)))covered.add(t.k)});
   const pct=terms.length?Math.round(100*terms.filter(t=>covered.has(t.k)).length/terms.length):0;
   $('kpis').innerHTML=`<div><b>${terms.length?pct+'%':'–'}</b><span>keywords covered</span></div><div><b>${picked.size}</b><span>stories chosen</span></div><div><b>${exps.length}</b><span>in your bank</span></div>`;
   $('kw').innerHTML=terms.length?`<label>Keywords from the advert</label><div class="tags">${terms.map(t=>`<span class="tag ${covered.has(t.k)?'hit':'miss'}">${esc(t.k)}</span>`).join('')}</div><p class="hint">Black: covered by your chosen stories or core skills. Red outline: a gap to fill or address in your cover letter.</p>`:'<p class="hint" style="margin-top:16px">Paste a job description to rank your experiences against it.</p>';
-  $('rank').innerHTML=scored.map(x=>`<li><input type="checkbox" data-id="${esc(x.e.id)}" ${picked.has(x.e.id)?'checked':''} aria-label="Include ${esc(x.e.title)}"><div><b>${esc(x.e.title||'Untitled')}</b><div class="hint" style="margin:0">${esc([x.e.role,x.e.org].filter(Boolean).join(' · '))}${reuseNote(x.e.id)}</div>${terms.length?`<div class="meter"><i style="width:${x.s}%"></i></div>`:''}</div><span class="sc">${terms.length?x.s:''}</span></li>`).join('')||'<li class="empty" style="display:block">Add experiences first.</li>';
+  $('rank').innerHTML=scored.map((x,i)=>`${x.old&&!scored[i-1]?.old&&i?`<li class="empty" style="display:block;padding:14px 0 6px">Older than ${recentY()} years: not picked automatically. Tick one to include it.</li>`:''}<li><input type="checkbox" data-id="${esc(x.e.id)}" ${picked.has(x.e.id)?'checked':''} aria-label="Include ${esc(x.e.title)}"><div><b>${esc(x.e.title||'Untitled')}</b><div class="hint" style="margin:0">${esc([x.e.role,x.e.org].filter(Boolean).join(' · '))}${x.old?' · '+oldNote():''}${reuseNote(x.e.id)}</div>${terms.length?`<div class="meter"><i style="width:${x.s}%"></i></div>`:''}</div><span class="sc">${terms.length?x.s:''}</span></li>`).join('')||'<li class="empty" style="display:block">Add experiences first.</li>';
   lastScored=scored;lastTerms=terms;lastCovered=covered;
   renderDoc();
 }
@@ -933,8 +959,8 @@ const loadChat=id=>{try{return JSON.parse(localStorage.getItem(CK(id))||'[]')}ca
 const saveChat=()=>{try{localStorage.setItem(CK(cid),JSON.stringify(chat))}catch(e){}};
 const story=()=>exps.find(e=>e.id===cid);
 function renderGaps(){
-  const list=[...exps].sort((a,b)=>gapW(b)-gapW(a)||(b.end||'9999').localeCompare(a.end||'9999'));
-  $('gapList').innerHTML=list.map(e=>{const g=gapsOf(e);return `<li class="${e.id===cid?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · '))}</span><span style="display:block">${g.length?g.map(x=>`<span class="chip">${esc(x[1])}</span>`).join(''):'<span class="chip ok">Complete</span>'}</span></button></li>`}).join('')||'<li class="empty">Add experiences first.</li>';
+  const list=[...exps].sort((a,b)=>isRecent(b)-isRecent(a)||gapW(b)-gapW(a)||(b.end||'9999').localeCompare(a.end||'9999'));
+  $('gapList').innerHTML=list.map((e,i)=>{const g=gapsOf(e),o=!isRecent(e);return `${o&&i&&isRecent(list[i-1])?`<li class="empty" style="padding:14px 0 6px">Older than ${recentY()} years</li>`:''}<li class="${e.id===cid?'on':''}"><button data-id="${esc(e.id)}"><span class="t">${esc(e.title||'Untitled')}</span><span class="m">${esc([e.role,e.org].filter(Boolean).join(' · '))}${o?' · '+oldNote():''}</span><span style="display:block">${g.length?g.map(x=>`<span class="chip">${esc(x[1])}</span>`).join(''):'<span class="chip ok">Complete</span>'}</span></button></li>`}).join('')||'<li class="empty">Add experiences first.</li>';
 }
 $('gapList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(b&&!busy)openCoach(b.dataset.id)};
 function renderStory(){
@@ -992,6 +1018,13 @@ $('cIn').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.
 $('cReset').onclick=()=>{if(busy||!cid)return;const old=chat;chat=[];saveChat();prop=null;$('cProp').hidden=true;renderChat();ask();toast('Conversation cleared',()=>{chat=old;saveChat();renderChat()})};
 /* ---------- voice: dictation in, reading aloud out ---------- */
 let dictT=null,dictOn=false,tts=null;
+// the device's own voice reads aloud where Claude's voice is not offered (Safari, Firefox, phones)
+const synth=typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'?speechSynthesis:null;
+let devV=null,sayTok=0;
+const pickV=()=>{const vs=synth.getVoices();devV=vs.find(v=>/en.GB/i.test(v.lang)&&v.localService)||vs.find(v=>/en.GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang)&&v.localService)||vs.find(v=>/^en/i.test(v.lang))||null};
+if(synth){try{pickV();synth.addEventListener('voiceschanged',pickV)}catch(e){}}
+const canSay=()=>!!(tts||synth);
+const hush=()=>{if(tts)tts.stop().catch(()=>{});if(synth){sayTok++;synth.cancel();$('ttsStop').hidden=true}};
 const VK=LK+'.voice';
 const fireAfter=()=>{const t=dictT;if(t&&t.after){const f=t.after;t.after=null;setTimeout(f,60)}};
 function micClick(t){
@@ -1002,25 +1035,32 @@ function micClick(t){
     if(c==='not_granted'||c==='unavailable'){document.querySelectorAll('[data-mic]').forEach(b=>b.hidden=true);dict=null;voiceUI();toast(c==='not_granted'?'Dictation is off for this page: you can still type':'Dictation is not available here: you can still type')}
     else if(c==='rate_limited')toast('The microphone is busy: try again in a moment');
     else if(c!=='stopped'&&c!=='dismissed')toast('Could not start dictation');});
-  if(tts)tts.stop().catch(()=>{});
+  hush();
 }
 function micLabels(){
   const cv=$('cVoice').checked,pv=$('pVoice').checked;
   Object.assign($('cMic').dataset,cv?{off:'Answer out loud',on:'Stop and send'}:{off:'Dictate',on:'Stop dictating'});
   Object.assign($('pMic').dataset,pv?{off:'Answer out loud',on:'Finish answer'}:{off:'Dictate',on:'Stop dictating'});
   $('pMic').classList.toggle('big',pv);$('cMic').classList.toggle('big',cv);
+  $('pFb').textContent=pv&&!dict?'Finish answer':'Get feedback';
   for(const b of document.querySelectorAll('[data-mic]')){const on=dictOn&&dictT?.btn===b;b.textContent=on?(b.dataset.on||'Stop dictating'):(b.dataset.off||'Dictate');b.classList.toggle('pri',on)}
 }
 function voiceUI(){
-  for(const el of document.querySelectorAll('[data-tts]'))el.hidden=!tts;
-  if(!tts)$('ttsStop').hidden=true;
-  $('cVoiceL').hidden=$('pVoiceBox').hidden=!(tts||dict);
-  $('pVoiceHint').textContent=tts&&dict?'Questions and feedback read aloud; you answer out loud.':tts?'Questions and feedback read aloud; type your answer.':'Answer out loud; feedback appears when you finish.';
+  const sp=canSay(),who=tts?'':' by your device';
+  for(const el of document.querySelectorAll('[data-tts]'))el.hidden=!sp;
+  if(!sp)$('ttsStop').hidden=true;
+  $('cVoiceL').hidden=!(sp||dict);
+  const kb=/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'tap the microphone on the keyboard':/Mac/.test(navigator.platform||navigator.userAgent)?'press the Globe or Fn key twice':/Win/.test(navigator.platform||navigator.userAgent)?'press Windows + H':'use your keyboard\'s microphone';
+  $('pVoiceHint').textContent=dict?(sp?`Each question and your feedback are read aloud${who}. Press Answer out loud, speak, then Finish answer.`:'Press Answer out loud, speak, then Finish answer. Your feedback appears on screen.')
+    :sp?`Each question and your feedback are read aloud${who}. To answer out loud, click in the answer box and ${kb} to dictate, then press Finish answer.`
+    :'Reading aloud is not available in this browser. You can still practise by typing, or open the app in Chrome, Edge or the Claude desktop app.';
+  $('cVoiceT').textContent=dict?'Voice mode: hear each question, answer out loud, and it sends when you stop':`Voice mode: hear each question read aloud${who}. To answer out loud, ${kb} to dictate, then press Send.`;
   micLabels();renderSess();
 }
 // speak only what the viewer asked to hear; the same text is always on screen too
 async function say(text){
-  if(!tts||!text)return false;
+  if(!text)return false;
+  if(!tts)return synthSay(text);
   try{await tts.speak(String(text).slice(0,1990),{language:'en'});return true}
   catch(e){const c=e?.code;
     if(c==='not_granted'||c==='unavailable'){tts=null;voiceUI()}
@@ -1029,7 +1069,20 @@ async function say(text){
     else if(c==='no_gesture')toast('Press Hear question to listen');
     return false}
 }
-$('ttsStop').onclick=()=>{if(tts)tts.stop().catch(()=>{})};
+$('ttsStop').onclick=hush;
+// speak in sentence-sized parts: some browsers stop long utterances part-way
+function synthSay(text){
+  if(!synth)return Promise.resolve(false);
+  const tok=++sayTok;synth.cancel();
+  const parts=[];for(const m of String(text).slice(0,4000).match(/[^.!?]+[.!?]*["')]*\s*/g)||[]){const t=m.trim();if(!t)continue;if(parts.length&&(parts[parts.length-1]+' '+t).length<200)parts[parts.length-1]+=' '+t;else parts.push(t)}
+  if(!parts.length)return Promise.resolve(false);
+  $('ttsStop').hidden=false;
+  return new Promise(res=>{let i=0;const done=ok=>{if(tok===sayTok)$('ttsStop').hidden=true;res(ok)};
+    const next=()=>{if(tok!==sayTok)return res(false);if(i>=parts.length)return done(true);
+      const u=new SpeechSynthesisUtterance(parts[i++]);u.lang=devV?.lang||'en-GB';if(devV)u.voice=devV;u.rate=1;
+      u.onend=next;u.onerror=()=>done(false);synth.speak(u)};
+    next()});
+}
 const lastQ=()=>[...chat].reverse().find(m=>m.role==='q'&&m.text!=='…')?.text||'';
 $('cMic').onclick=()=>micClick({ta:$('cIn'),partial:$('cPartial'),btn:$('cMic'),after:$('cVoice').checked?()=>{if($('cIn').value.trim()&&!busy)$('cForm').requestSubmit()}:null});
 $('cHear').onclick=()=>say(lastQ());
@@ -1097,9 +1150,10 @@ function renderProp(){
 }
 
 /* ---------- profile ---------- */
-const P={name:'pName',headline:'pHead',email:'pEmail',phone:'pPhone',loc:'pLoc',link:'pLink',summary:'pSum',skills:'pSkills',edu:'pEdu',history:'pHist'};
-function fillProf(){if(document.activeElement?.closest?.('#pf'))return;for(const[k,id]of Object.entries(P))$(id).value=profile[k]||''}
-$('pf').oninput=ev=>{if(ev.target.id==='jsonBox')return;$('pState').textContent='Unsaved changes'};
+const P={name:'pName',headline:'pHead',email:'pEmail',phone:'pPhone',loc:'pLoc',link:'pLink',summary:'pSum',skills:'pSkills',edu:'pEdu',history:'pHist',recent:'pRecent'};
+function fillProf(){if(document.activeElement?.closest?.('#pf'))return;for(const[k,id]of Object.entries(P))$(id).value=profile[k]||(k==='recent'?'10':'')}
+$('pRecent').onchange=()=>{profile.recent=$('pRecent').value;putProf();lastJD=null;renderList();toast(recentY()===Infinity?'Suggestions now use stories from any time':`Suggestions now focus on the last ${recentY()} years`)};
+$('pf').oninput=ev=>{if(ev.target.id==='jsonBox'||ev.target.id==='pRecent')return;$('pState').textContent='Unsaved changes'};
 $('pf').onsubmit=ev=>{ev.preventDefault();for(const[k,id]of Object.entries(P))profile[k]=$(id).value.trim();putProf();$('pState').textContent='Saved';toast('Profile saved')};
 const backupJSON=()=>JSON.stringify({app:'starbank',version:2,exportedAt:new Date().toISOString(),profile,experiences:exps,applications:apps},null,2);
 $('expJson').onclick=()=>{const s=backupJSON();$('jsonBox').value=s;copy(s,'Backup JSON')};
@@ -1180,11 +1234,12 @@ const AREAS=[
 ];
 const strength=e=>!(e.r||'').trim()?3:hasNum(e.r)?1:2;
 function renderCoverage(){
-  const rows=AREAS.map(([name,re])=>{const hit=exps.filter(e=>re.test([e.title,e.s,e.t,e.a,e.r,(e.skills||[]).join(' ')].join(' ').toLowerCase())).sort((a,b)=>strength(a)-strength(b));return{name,hit,c:[1,2,3].map(k=>hit.filter(e=>strength(e)===k).length)}});
+  const pool=exps.filter(isRecent),nOld=exps.length-pool.length;
+  const rows=AREAS.map(([name,re])=>{const hit=pool.filter(e=>re.test([e.title,e.s,e.t,e.a,e.r,(e.skills||[]).join(' ')].join(' ').toLowerCase())).sort((a,b)=>strength(a)-strength(b));return{name,hit,c:[1,2,3].map(k=>hit.filter(e=>strength(e)===k).length)}});
   const max=Math.max(1,...rows.map(x=>x.hit.length));
   const gaps=rows.filter(x=>!x.c[0]).map(x=>x.name),best=[...rows].sort((a,b)=>b.c[0]-a.c[0]||b.hit.length-a.hit.length)[0];
   $('covHead').textContent=exps.length?(gaps.length?`${gaps.length} of ${rows.length} areas have no story with a measured result`:'Every area has at least one measured result'):'Coverage';
-  $('covGrid').innerHTML=(exps.length?`<p style="margin:0 0 8px">Strongest: <b>${esc(best.name)}</b>.${gaps.length?` No measured result yet: <b style="color:var(--redink)">${esc(gaps.join(', '))}</b>.`:''}</p>`:'<p class="hint">Add experiences to see coverage.</p>')+
+  $('covGrid').innerHTML=(nOld?`<p class="hint" style="margin:0 0 8px">Based on your ${pool.length} stories from the last ${recentY()} years. ${nOld} older ${nOld===1?'story is':'stories are'} left out; change the period in Profile.</p>`:'')+(exps.length?`<p style="margin:0 0 8px">Strongest: <b>${esc(best.name)}</b>.${gaps.length?` No measured result yet: <b style="color:var(--redink)">${esc(gaps.join(', '))}</b>.`:''}</p>`:'<p class="hint">Add experiences to see coverage.</p>')+
   rows.map(x=>`<div class="covrow ${x.c[0]?'':'gap'}"><div><h3>${esc(x.name)}</h3><span class="hint">${x.hit.length} stor${x.hit.length===1?'y':'ies'}${x.c[0]?`, ${x.c[0]} measured`:''}</span></div><div><div class="stk" aria-hidden="true">${x.c.map((n,i)=>`<i class="s${i+1}" style="width:${100*n/max}%"></i>`).join('')}</div>${x.hit.map(e=>`<button class="sb s${strength(e)}" data-id="${esc(e.id)}">${esc(e.title||'Untitled')}</button>`).join('')||'<span class="hint">No stories yet: an experience gap to plan for, not just a wording gap.</span>'}</div></div>`).join('');
 }
 $('covGrid').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;location.hash='#experiences';open(b.dataset.id)};
@@ -1260,7 +1315,7 @@ $('evBtn').onclick=async()=>{
 JOB TITLE: ${b.title}
 ADVERT:
 ${b.jd.slice(0,8000)}
-STORIES: ${JSON.stringify(exps.map(e=>({id:e.id,title:e.title,org:e.org,action:(e.a||'').slice(0,400),result:e.r||''})))}
+STORIES (the candidate's last ${recentY()===Infinity?'career':recentY()+' years'}): ${JSON.stringify((exps.some(isRecent)?exps.filter(isRecent):exps).map(e=>({id:e.id,title:e.title,org:e.org,when:period(e),action:(e.a||'').slice(0,400),result:e.r||''})))}
 Return JSON only: {"items":[{"need":"","storyId":null,"rating":"strong|partial|none","note":""}]}`,{modelTier:'default'});
     const items=Array.isArray(r?.items)?r.items.slice(0,10):[];
     if(!items.length)throw{};
@@ -1418,7 +1473,7 @@ function renderQs(){
 }
 function suggest(q){
   const qw=new Set(words(q+' '+((selApp()?.jd)||B().jd).slice(0,600)).map(stem));
-  return exps.map(e=>{const tw=words(textOf(e)+' '+(e.skills||[]).join(' ')).map(stem);let sc=0;for(const w of new Set(tw))if(qw.has(w))sc++;sc+=(strength(e)===1?3:strength(e)===2?1:0);return{e,sc}}).sort((a,b)=>b.sc-a.sc);
+  return exps.map(e=>{const tw=words(textOf(e)+' '+(e.skills||[]).join(' ')).map(stem);let sc=0;for(const w of new Set(tw))if(qw.has(w))sc++;sc+=(strength(e)===1?3:strength(e)===2?1:0);return{e,sc:sc*recW(e),old:!isRecent(e)}}).sort((a,b)=>a.old-b.old||b.sc-a.sc);
 }
 function fbHTML(r){
   const L=v=>(Array.isArray(v)?v:[]).map(String).slice(0,3);
@@ -1432,7 +1487,8 @@ function openQ(id){
   if(!x){renderQs();return}
   $('qText').textContent=x.q;$('qWhy').textContent=x.why||'';$('qWhy').hidden=!x.why;
   const ranked=suggest(x.q),prev=p.att[id];
-  $('qStory').innerHTML=ranked.map((r,i)=>`<option value="${esc(r.e.id)}">${i<3?'Suggested: ':''}${esc(r.e.title||'Untitled')}</option>`).join('');
+  const opt=(r,i)=>`<option value="${esc(r.e.id)}">${i<3&&!r.old?'Suggested: ':''}${esc(r.e.title||'Untitled')}</option>`,olds=ranked.filter(r=>r.old);
+  $('qStory').innerHTML=ranked.filter(r=>!r.old).map(opt).join('')+(olds.length?`<optgroup label="Older than ${recentY()} years">${olds.map(r=>opt(r,9)).join('')}</optgroup>`:'');
   if(prev?.story&&exps.some(e=>e.id===prev.story))$('qStory').value=prev.story;
   notes();$('pAns').value=prev?.ans||'';$('pOut').innerHTML=prev?.r?fbHTML(prev.r):(pSel==='general'||!selApp())&&prev?.fb?prev.fb:'';
   stopTimer();$('pTimer').textContent='0:00';$('pTimer').style.color='';renderQs();
@@ -1440,7 +1496,7 @@ function openQ(id){
 function openFirst(){const p=PS();const n=p.items.find(i=>!p.att[i.id])||p.items[0];if(n)openQ(n.id);else{qcur=null;renderQs()}}
 function notes(){const e=exps.find(x=>x.id===$('qStory').value);$('qNotesBody').textContent=e?(e.v2m||[e.s&&'S: '+e.s,e.t&&'T: '+e.t,e.a&&'A: '+e.a,'R: '+(e.r||'(no result yet: worth fixing before the interview)')].filter(Boolean).join('\n\n')):''}
 $('qStory').onchange=notes;
-$('pSet').onchange=()=>{if(listening&&dict)dict.stop().catch(()=>{});if(tts)tts.stop().catch(()=>{});setSel($('pSet').value);sess=[];renderSess();openFirst()};
+$('pSet').onchange=()=>{if(listening&&dict)dict.stop().catch(()=>{});hush();setSel($('pSet').value);sess=[];renderSess();openFirst()};
 const narrow=()=>matchMedia('(max-width:860px)').matches;
 if(narrow())$('qBox').open=false;
 $('qList').onclick=ev=>{const b=ev.target.closest('button[data-id]');if(b){openQ(b.dataset.id);if($('pVoice').checked)say(curQ());if(narrow()){$('qBox').open=false;$('qText').scrollIntoView({block:'start'})}}};
@@ -1505,7 +1561,7 @@ function sessText(){
     best&&worst&&best.score>worst.score?`Strongest: "${best.q}" Rework: "${worst.q}"${worst.improve?` Focus on this: ${worst.improve}`:''}`:'',
     !sc.length?`Quick checks passed: ${sess.reduce((n,x)=>n+x.ok,0)} of ${sess.length*4}.`:''].filter(Boolean).join(' ');
 }
-function renderSess(){if(!$('pSess'))return;$('pSess').textContent=sessText();$('pSumBtn').hidden=!(tts&&sess.length>=2)}
+function renderSess(){if(!$('pSess'))return;$('pSess').textContent=sessText();$('pSumBtn').hidden=!(canSay()&&sess.length>=2)}
 $('pSumBtn').onclick=()=>say(sessText());
 function spoken(r){
   const p=[];
@@ -1538,7 +1594,8 @@ async function feedback(){
     try{const r=await ai.json(`You are an experienced interviewer for senior data and AI leadership roles. Assess this spoken answer. Be specific and kind but direct. Judge: relevance to the question, clear STAR structure (a short closing Reflection on what they learned is a plus), personal ownership, measurable result, executive presence, and length (90-150 seconds is ideal).
 QUESTION: ${x.q}
 ${x.why?`WHY THE PANEL ASKS IT: ${x.why}\n`:''}JOB: ${a?`${a.role||'(role not given)'} at ${a.company||'(organisation not given)'}`:(B().title||'(not given)')}
-${a?.jd?`JOB DESCRIPTION (excerpt): ${a.jd.slice(0,1500)}\n`:''}CANDIDATE'S STORY NOTES (for fact-checking only): ${e?JSON.stringify({situation:e.s,task:e.t,action:e.a,result:e.r}):'none'}
+${a?.jd?`JOB DESCRIPTION (excerpt): ${a.jd.slice(0,1500)}\n`:''}CANDIDATE'S STORY NOTES (for fact-checking only): ${e?JSON.stringify({situation:e.s,task:e.t,action:e.a,result:e.r,when:period(e)||'not dated'}):'none'}
+${sinceY()?`The candidate wants to lead with recent experience, from ${sinceY()} onwards. If the answer relies on an older example, say so in "improve" and name a recent story that would fit better, from: ${JSON.stringify(exps.filter(isRecent).map(y=>y.title).filter(Boolean).slice(0,15))}\n`:''}
 ANSWER:
 ${ans.slice(0,6000)}
 Return JSON only: {"score":1-5,"verdict":"one sentence","strengths":["max 3"],"improve":["max 3, each a concrete fix"],"followUps":["2 probing follow-up questions the panel might ask"]}`,{modelTier:'default'});
@@ -1829,7 +1886,7 @@ function show(){
   if(r==='tracker')renderApps(!aDirty);
   if(r!=='tracker'&&aDirty)saveApp(true);
   if(r==='profile')bkInfo();
-  if(r==='coach'){if(!story()){const top=[...exps].sort((a,b)=>gapW(b)-gapW(a))[0];top?openCoach(top.id):renderStory()}else{renderGaps();renderStory()}
+  if(r==='coach'){if(!story()){const top=[...exps].sort((a,b)=>isRecent(b)-isRecent(a)||gapW(b)-gapW(a))[0];top?openCoach(top.id):renderStory()}else{renderGaps();renderStory()}
     $('cMode').textContent=ai?'':'Using built-in questions';}
 }
 addEventListener('hashchange',show);
@@ -1843,6 +1900,7 @@ if(exps.length)open([...exps].sort((a,b)=>(b.updated||0)-(a.updated||0))[0].id);
 show();
 const inArtifact=!!window.claude?.use;
 if(!inArtifact)$('printBtn').hidden=false;
+voiceUI();
 connect();
 if(inArtifact){
   claude.use('sample').then(s=>{if(s){ai=s;$('aiBtn').hidden=$('evBtn').hidden=false;if(route()==='practice')renderQs();if(route()==='coach'){$('cMode').textContent='';if(cid&&chat.length===1&&chat[0].f&&!busy){chat=[];saveChat();ask()}}}}).catch(()=>{});

@@ -32,6 +32,12 @@ Open `index.html` in any browser. No install, no server.
   session summary tracks your average score and the answer to rework.
 - **Voice everywhere**: a Dictate button sits under every Situation, Task, Action and Result field and the quick win form.
   Coach **voice mode** reads each question aloud and sends your spoken answer when you stop.
+  Where Claude's voice is not offered (Safari, Firefox, phones), questions and feedback are read aloud by the device's
+  own voice, and you answer with the keyboard's dictation (Globe or Fn twice on a Mac, the keyboard microphone on
+  iPhone and iPad, Windows + H on Windows), then press Finish answer.
+- **Recent experience first**: Profile sets the period to focus on (default the last 10 years). CV and letter picks,
+  practice story suggestions, the coach, coverage and Claude's feedback favour stories from that period, weighting the
+  most recent highest. Older stories stay in the bank, can be ticked by hand, and their jobs appear under Earlier career.
 - **Import and bulk edit** (Experiences → Import files): drop Word, Pages, PDF, text, CSV or backup JSON files, or paste text,
   and optionally give an instruction to apply across the bank. Claude proposes new stories and field-by-field
   improvements, shown old against new; nothing changes until you tick and apply, and the whole import can be undone.
@@ -50,5 +56,5 @@ Data is stored in the browser's localStorage. When hosted as a Claude artifact i
 your Claude account, and "Tailor wording with Claude" / "Write with Claude" rewrite the CV or letter for the
 job using only facts from your stories.
 
-Voice (reading aloud and dictation) needs the hosted artifact in Chrome or Edge, or the Claude desktop app's main window.
-It is not available in Safari, Firefox or the mobile apps; everything can still be typed there.
+Claude's voice and dictation need the hosted artifact in Chrome or Edge, or the Claude desktop app's main window.
+Elsewhere the device's own voice reads aloud and the keyboard's dictation takes spoken answers.
