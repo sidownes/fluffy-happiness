@@ -606,8 +606,8 @@ function waves(dt){
   }
 }
 // enemy fire travels down the tunnel toward where you'll be
-function aimBolt(e,dmg,ox=0){
-  const ds=e.s-Pl.s,t=Math.max(0.3,ds/(40+Pl.spd)),j=()=>rand(-0.5,0.5),x=e.x+ox,y=e.y;
+function aimBolt(e,dmg,ox=0,sp=0.5){
+  const ds=e.s-Pl.s,t=Math.max(0.3,ds/(40+Pl.spd)),j=()=>rand(-sp,sp),x=e.x+ox,y=e.y;
   ES.push({s:e.s-e.r*0.8,ps:e.s,x,y,vs:-40,vx:(Pl.x+Pl.vx*t*0.6+j()-x)/t,vy:(Pl.y+Pl.vy*t*0.6+j()-y)/t,life:6,dmg});
   tone(520,180,0.18,'sawtooth',0.035);
 }
@@ -621,7 +621,7 @@ function ai(e,dt,inPlay){
   const slow=S.wave<3?1.3:1;let tx=e.x,ty=e.y;
   if(e.type==='pod'){const b=e.owner;if(!b||b.dead){e.dead=1;return;}
     const a=b.rot+e.idx*Math.PI/2;e.s=b.s;e.vs=b.vs;e.x=b.x+Math.cos(a)*6.65;e.y=b.y+Math.sin(a)*6.65;
-    if(inPlay&&e.cd<=0&&ds<100){e.cd=rand(2.4,3.4);aimBolt(e,t.dmg);}return;}
+    if(inPlay&&e.cd<=0&&ds<100){e.cd=rand(3,4.2);aimBolt(e,t.dmg,0,1.1);}return;}
   if(e.type==='needle'){e.vs=-t.spd;const w=Math.min(5,2.5+S.wave*0.4);tx=Pl.x*0.55+Math.cos(e.t*1.2+e.ph)*w;ty=Pl.y*0.55+Math.sin(e.t*0.9+e.ph)*w;
     if(inPlay&&e.cd<=0&&ds>28&&ds<130){e.cd=t.cd*rand(0.8,1.3)*slow;aimBolt(e,t.dmg);}}
   else if(e.type==='brick'){e.vs=Pl.spd*0.45;tx=Pl.x*0.5+Math.cos(e.t*0.5+e.ph)*3;ty=Pl.y*0.5+Math.sin(e.t*0.4+e.ph)*3;
@@ -649,7 +649,8 @@ function targeting(){
   aim=null;track=null;let ba=1e9,bd=1e9;
   for(const e of E){
     if(e.dead)continue;const ds=e.s-Pl.s,cd=Math.hypot(e.x-Pl.x,e.y-Pl.y);
-    if(ds>6&&ds<125&&!(e.type==='boss'&&e.shield)){const a=Math.atan2(cd,ds);if(a<Math.max(0.06,Math.atan2(e.r+1.2,ds))&&a<ba){ba=a;aim=e;}}
+    if(e.type==='boss'&&e.shield)continue; // shots bounce off until its turrets are gone
+    if(ds>6&&ds<125){const a=Math.atan2(cd,ds);if(a<Math.max(0.06,Math.atan2(e.r+1.2,ds))&&a<ba){ba=a;aim=e;}}
     const d=Math.hypot(ds,cd);if(ds>-60&&d<bd){bd=d;track=e;}
   }
   if(aim){const t=(aim.s-Pl.s)/(Pl.spd+SHOT-aim.vs);aim.T=t;aim.lx=aim.x+aim.vx*t;aim.ly=aim.y+aim.vy*t;}
@@ -933,7 +934,7 @@ function newGame(){
   S=fresh();E=[];SH=[];ES=[];G=[];D=[];TX=[];O=[];alive=true;aim=null;track=null;
   Pl.spd=24;Pl.en=100;Pl.boosting=false;Pl.x=Pl.y=Pl.vx=Pl.vy=0;bank=0;I.tx=I.ty=0;I.fire=false;I.boost=false;
   for(const k in hv)delete hv[k];
-  $('pl').textContent=I.src==='tilt'?'Tap to recentre':I.src==='touch'?'Drag to move round the tunnel':'Mouse or arrow keys, shift boosts';
+  $('pl').textContent=I.src==='tilt'?'Tap to recentre':I.src==='touch'?'Drag to move':'Mouse or keys, shift boosts';
   $('hud').hidden=false;show(null);mode='play';last=performance.now();startWave(1);
 }
 function begin(src){
