@@ -33,8 +33,12 @@ One widget for podcasts, Apple Music and BBC Sounds. It's a single HTML file wit
 It needs to be served over the web (or opened from disk): it can't run inside a Claude artifact, because the artifact
 sandbox blocks outside audio, embeds and API calls.
 
+- **Live copy**: it's published as a Hugging Face Space at
+  [huggingface.co/spaces/sidownes/listening-hub](https://huggingface.co/spaces/sidownes/listening-hub).
+  To use it as an app, open the direct URL, <https://sidownes-listening-hub.static.hf.space>, in Safari and choose
+  Share → **Add to Home Screen**. Use the direct URL rather than the Space page, which wraps the app in a frame.
 - **Quickest**: download the `listen` folder and open `index.html` in a browser.
-- **On your phone, as an app**: host the repo with GitHub Pages (repo Settings → Pages → Deploy from a branch → choose
+- **Your own hosting**: host the repo with GitHub Pages (repo Settings → Pages → Deploy from a branch → choose
   this branch and `/ (root)`). Open `https://<your-user>.github.io/fluffy-happiness/listen/` in Safari, then
   Share → **Add to Home Screen**. It opens full screen with its own icon, and audio keeps playing with the screen locked.
 
