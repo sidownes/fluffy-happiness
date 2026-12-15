@@ -58,3 +58,7 @@ job using only facts from your stories.
 
 Claude's voice and dictation need the hosted artifact in Chrome or Edge, or the Claude desktop app's main window.
 Elsewhere the device's own voice reads aloud and the keyboard's dictation takes spoken answers.
+
+## Also in this repo
+
+[`listen/`](listen/) holds **Listening hub**, a separate one-page widget that brings podcasts, Apple Music and BBC Sounds together. See its README.
