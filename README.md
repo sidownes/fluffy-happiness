@@ -58,3 +58,6 @@ job using only facts from your stories.
 
 Claude's voice and dictation need the hosted artifact in Chrome or Edge, or the Claude desktop app's main window.
 Elsewhere the device's own voice reads aloud and the keyboard's dictation takes spoken answers.
+
+## Also in this repository
+- [`fitness/`](fitness/README.md): **Fitness data hub**, which joins Strava (live), RENPHO and MyFitnessPal exports into one daily timeline of weight, body fat, energy balance and training.

@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness data hub</title>
+<meta name="claude:search" content="A personal fitness dashboard that joins smart-scale weigh-ins, a food diary export and Strava training into one daily timeline. It shows trend weight, body fat, daily energy balance and training on one shared time axis, checks whether logged food and weight change add up, rates data completeness and exports a merged daily CSV. Cobalt header band over white charts; also called a weight and calorie tracker or training log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1115);--ink:light-dark(#12151a,#eef0f3);--mut:light-dark(#5b6370,#9aa2ad);--line:light-dark(#e2e5e9,#2a2f37);--soft:light-dark(#f4f5f7,#161920);--fld:light-dark(#1d3bcc,#16246e);--acc:light-dark(#1d3bcc,#8ea6ff);--s1:light-dark(#257de0,#338ced);--red:light-dark(#ec4647,#eb6263);--aq:light-dark(#00b894,#00a888);--dot:light-dark(#a3abb5,#5f6874);--grid:light-dark(#eceef1,#22262d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:26ch}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+h3{font-size:24px}
+p{margin:8px 0}
+a{color:var(--acc)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);border-radius:8px;font-weight:600;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0f1115)}
+button.ghost{border-color:transparent;background:none;text-decoration:underline;padding:0 6px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;accent-color:var(--acc)}
+textarea{resize:vertical;min-height:88px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.hint{font-size:13px;color:var(--mut)}
+[hidden]{display:none!important}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px 48px}
+.scroll{overflow-x:auto}
+
+claude-header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;background:var(--fld);color:#fff;padding:8px max(5vw,16px) 0;border-bottom:1px solid rgba(255,255,255,.18)}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 24px "Barlow Condensed",sans-serif;padding-bottom:8px}
+.brand svg{width:26px;height:26px}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:rgba(255,255,255,.8);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:#fff;border-color:#fff}
+.sync{margin-left:auto;font-size:13px;color:rgba(255,255,255,.75);padding-bottom:8px}
+
+.hero{background:var(--fld);color:#fff;padding-top:clamp(20px,3vw,36px)}
+.hero a{color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 14px;padding:0;list-style:none}
+.chips li{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.12);display:flex;gap:6px;align-items:center}
+.chips i{width:8px;height:8px;border-radius:50%;background:#7ee2a0;flex:none}
+.chips i.off{background:rgba(255,255,255,.4)}.chips i.bad{background:#ffb4a8}
+.sub{font-size:17px;color:rgba(255,255,255,.85);max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0 24px;margin-top:22px}
+.fig{border-top:1px solid rgba(255,255,255,.3);padding:10px 0 4px}
+.fig .k{font-size:13px;color:rgba(255,255,255,.75)}
+.fig .v{font:700 clamp(34px,3.6vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:4px 0}
+.fig .d{font-size:14px}
+.fig .s{font-size:13px;color:rgba(255,255,255,.65)}
+
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px;padding:0 14px;font-weight:600;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chart{position:relative;margin-top:14px}
+#svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+#svg text{font:12px Inter,system-ui,sans-serif;fill:var(--mut)}
+#svg text.st{font-weight:600;fill:var(--ink);font-size:13px}
+.tip{position:absolute;top:0;z-index:2;width:min(280px,80%);background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:10px 12px;font-size:14px;pointer-events:none}
+.tip b{display:block;margin-bottom:4px}
+.tip div{display:flex;justify-content:space-between;gap:12px}
+.tip span:first-child{color:var(--mut)}
+.tip .a{display:block;color:var(--ink);font-size:13px}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:20px;margin-top:16px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:12px}
+.steps div{background:var(--soft);border-radius:10px;padding:14px}
+.steps b{font:700 22px "Barlow Condensed",sans-serif;display:block}
+
+.rec{display:grid;gap:10px;margin-top:6px}
+.rrow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.rrow .tr{height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
+.rrow .tr i{display:block;height:100%;border-radius:4px;background:var(--s1)}
+.rrow .tr i.e{background:var(--mut)}
+.rrow b{font-variant-numeric:tabular-nums}
+.verdict{font-size:17px;margin-top:14px}
+.ans{white-space:pre-wrap;margin-top:12px;font-size:16px;line-height:1.6;max-width:70ch}
+
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600;vertical-align:bottom;white-space:normal}
+td.neg{color:var(--s1)}td.pos{color:var(--red)}
+tr.cur td{font-weight:600}
+
+.cov{display:grid;gap:12px;margin-top:12px}
+.cov .rw{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4em;gap:12px;align-items:center}
+.cells{display:grid;height:26px}
+.cells i{background:var(--grid)}
+.cells i.y{background:var(--s1)}.cells i.p{background:color-mix(in srgb,var(--s1) 35%,var(--grid))}.cells i.t{background:var(--aq)}
+.cov .pc{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.issues{list-style:none;padding:0;margin:12px 0 0;border-top:1px solid var(--line)}
+.issues li{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:12px}
+.issues .n{font:700 28px/1 "Barlow Condensed",sans-serif;text-align:right}
+.issues .n.z{color:var(--mut)}
+.issues small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.card .stt{font-size:15px;margin:2px 0}
+.drop{display:block;border:1.5px dashed var(--mut);border-radius:10px;padding:16px;text-align:center;cursor:pointer;margin:8px 0;font-weight:400}
+.drop b{display:block;font-size:16px}
+.drop span{font-size:13px;color:var(--mut)}
+.drop.over{border-color:var(--acc);background:var(--soft)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+details{margin-top:6px}
+summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px;display:flex;align-items:center}
+.prev{border:2px solid var(--acc);border-radius:12px;padding:18px;margin-top:20px}
+.prev ul{margin:8px 0;padding-left:20px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:0 14px}
+.mlist{list-style:none;padding:0;margin:12px 0 0}
+.mlist li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:6px 16px 16px;margin:0}
+legend{font:700 20px "Barlow Condensed",sans-serif;padding:0 6px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;margin-top:16px}
+.lineage{margin-top:8px}
+.lineage td,.lineage th{white-space:normal;text-align:left;vertical-align:top}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:9;max-width:calc(100% - 32px);display:flex;gap:12px;align-items:center}
+#toast button{min-height:36px;border-color:var(--bg);color:var(--bg);background:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.rrow{grid-template-columns:minmax(0,1fr) auto}.rrow .tr{grid-column:1/-1;grid-row:2}.cov .rw{grid-template-columns:minmax(0,1fr) 4em}.cov .cells{grid-column:1/-1;grid-row:2}.sync{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<claude-header>
+  <a class="brand" href="#overview"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="14" width="6" height="11" rx="1.5" fill="#fff" opacity=".55"/><rect x="10" y="8" width="6" height="17" rx="1.5" fill="#fff" opacity=".8"/><rect x="19" y="2" width="6" height="23" rx="1.5" fill="#fff"/></svg>Fitness data hub</a>
+  <nav id="nav" aria-label="Views">
+    <a href="#overview">Overview</a><a href="#weeks">Weeks</a><a href="#quality">Data quality</a><a href="#sources">Sources</a><a href="#settings">Settings</a>
+  </nav>
+  <span class="sync" id="sync">Saved in this browser</span>
+</claude-header>
+<main>
+<section id="v-overview" class="view">
+  <div class="band hero">
+    <div class="wrap">
+      <ul class="chips" id="chips"></ul>
+      <h1 id="title">Bring your scale, food log and training together</h1>
+      <p class="sub" id="sub">Strava loads through your Claude connector. Import RENPHO and MyFitnessPal exports under Sources.</p>
+      <div class="figs" id="figs"></div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap">
+      <div class="bar">
+        <div class="seg" id="range" role="group" aria-label="Date range"></div>
+        <span class="hint" id="rangeNote"></span>
+      </div>
+      <div class="chart" id="chart">
+        <svg id="svg" tabindex="0" role="img" aria-label="Weight, body fat, energy balance and training by day. Use the left and right arrow keys to read each day."></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="empty" id="empty" hidden>
+        <h3>Nothing to chart yet</h3>
+        <p>Add any of the three sources and the timeline fills in. Each works alone; together they explain each other.</p>
+        <div class="steps">
+          <div><b>Strava</b>Loads automatically through your Claude connector. If it asks, allow it.</div>
+          <div><b>RENPHO</b>Export your measurements as a CSV from the RENPHO app and choose it under <a href="#sources">Sources</a>.</div>
+          <div><b>MyFitnessPal</b>Request a data export (Premium) and choose the .zip under <a href="#sources">Sources</a>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="band alt">
+    <div class="wrap two">
+      <div>
+        <h2 id="recH">Does the maths add up?</h2>
+        <div id="rec"></div>
+      </div>
+      <div id="askBox" hidden>
+        <h2>Ask Claude for a review</h2>
+        <p class="hint">Sends this page's weekly figures, goals and recent activities to Claude. Nothing else is shared.</p>
+        <label for="q">Question (optional)</label>
+        <textarea id="q" data-hot rows="3" placeholder="For example: am I eating enough protein for my running?"></textarea>
+        <div class="bar" style="margin-top:10px"><button class="pri" id="askBtn">Review my last four weeks</button><button id="askStop" hidden>Stop</button></div>
+        <div class="ans" id="ans" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-weeks" class="view" hidden>
+  <div class="band">
+    <div class="wrap">
+      <h2>Week by week</h2>
+      <p class="hint" id="wkNote">Weeks start on Monday. Weight is the trend at the end of the week; intake and protein average only fully logged days.</p>
+      <div class="scroll"><table class="stack" id="wkT"></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-quality" class="view" hidden>
+  <div class="band">
+    <div class="wrap">
+      <h2 id="qH">Data quality</h2>
+      <p class="hint" id="qNote"></p>
+      <div class="cov" id="cov"></div>
+    </div>
+  </div>
+  <div class="band alt">
+    <div class="wrap two">
+      <div>
+        <h2>What to check</h2>
+        <ul class="issues" id="issues"></ul>
+      </div>
+      <div>
+        <h2>Where each number comes from</h2>
+        <div class="scroll"><table class="lineage"><thead><tr><th>Measure</th><th>Source and rule</th></tr></thead><tbody id="lin"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-sources" class="view" hidden>
+  <div class="band">
+    <div class="wrap">
+      <h2>Sources</h2>
+      <p>Strava comes live through your Claude connector. RENPHO and MyFitnessPal have no connector, so import their export files here. Re-import whenever you like: rows for a day you already have replace the old ones.</p>
+      <div class="cards">
+        <article class="card">
+          <h3>Strava</h3>
+          <p class="stt" id="stStrava">Waiting for the connector…</p>
+          <label for="days">History to load</label>
+          <select id="days"><option value="90">90 days</option><option value="180">6 months</option><option value="365">1 year</option><option value="730">2 years</option></select>
+          <div class="bar" style="margin-top:8px"><button id="stRefresh">Refresh now</button><button class="pri" id="stAllow" hidden>Allow Strava</button></div>
+          <p class="hint">Read-only. Each activity's calories come from Strava; the app subtracts what you would have burned at rest in that time.</p>
+        </article>
+        <article class="card">
+          <h3>RENPHO</h3>
+          <p class="stt" id="stRenpho"></p>
+          <label class="drop" id="dRenpho"><input type="file" id="fRenpho" accept=".csv,.txt,text/csv"><b>Choose or drop the RENPHO CSV</b><span>Weight, body fat, muscle, BMR, visceral fat, water</span></label>
+          <details><summary>How to export from RENPHO</summary><p class="hint">In the RENPHO app, use the data export option in your profile or settings. It emails you a CSV of every measurement. Save the attachment and choose it here.</p></details>
+          <details><summary>Paste CSV text instead</summary><textarea id="pRenpho" data-hot rows="5" aria-label="RENPHO CSV text"></textarea><button id="pRenphoBtn" style="margin-top:6px">Read pasted text</button></details>
+          <button class="ghost" id="clrRenpho">Clear RENPHO data</button>
+        </article>
+        <article class="card">
+          <h3>MyFitnessPal</h3>
+          <p class="stt" id="stMfp"></p>
+          <label class="drop" id="dMfp"><input type="file" id="fMfp" accept=".zip,.csv,application/zip,text/csv" multiple><b>Choose or drop the export .zip</b><span>Or the Nutrition and Measurement CSVs inside it</span></label>
+          <details><summary>How to export from MyFitnessPal</summary><p class="hint">On the MyFitnessPal website (a Premium feature), request a data export from your account settings. It emails a .zip with Nutrition, Exercise and Measurement summaries. Choose the .zip as it is.</p></details>
+          <p class="hint">The exercise file is skipped so Strava training linked to MyFitnessPal is not counted twice. Weights synced from RENPHO into MyFitnessPal fill only days with no RENPHO weigh-in.</p>
+          <button class="ghost" id="clrMfp">Clear MyFitnessPal data</button>
+        </article>
+      </div>
+      <div class="prev" id="prev" hidden></div>
+    </div>
+  </div>
+  <div class="band alt">
+    <div class="wrap two">
+      <div>
+        <h2>Add a day by hand</h2>
+        <p class="hint">For a weigh-in or food total that isn't in an export yet. Hand entries win over imported values for that day.</p>
+        <form id="manF">
+          <div class="fgrid">
+            <div><label for="mDate">Date</label><input type="date" id="mDate" data-hot></div>
+            <div><label for="mW" id="mWl">Weight (kg)</label><input id="mW" data-hot inputmode="decimal" autocomplete="off"></div>
+            <div><label for="mBf">Body fat %</label><input id="mBf" data-hot inputmode="decimal" autocomplete="off"></div>
+            <div><label for="mK">Food, kcal</label><input id="mK" data-hot inputmode="numeric" autocomplete="off"></div>
+            <div><label for="mP">Protein, g</label><input id="mP" data-hot inputmode="numeric" autocomplete="off"></div>
+          </div>
+          <div class="bar" style="margin-top:12px"><button class="pri" type="submit">Save day</button><span class="hint" id="manMsg"></span></div>
+        </form>
+        <ul class="mlist" id="manL"></ul>
+      </div>
+      <div>
+        <h2>Export</h2>
+        <p>One row per day with every source merged and the calculated columns (trend, burn, balance), ready for a spreadsheet or BI tool.</p>
+        <div class="bar"><button class="pri" id="dlCsv">Download daily CSV</button><button id="cpCsv">Copy CSV</button></div>
+        <p class="hint" id="dlNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-settings" class="view" hidden>
+  <div class="band">
+    <div class="wrap">
+      <h2>Settings</h2>
+      <p class="hint">Changes save as you make them.</p>
+      <div class="two" style="gap:20px">
+        <fieldset>
+          <legend>You</legend>
+          <label for="unit">Weight unit</label>
+          <select id="unit"><option value="kg">Kilograms</option><option value="st">Stones and pounds</option><option value="lb">Pounds</option></select>
+          <div class="fgrid">
+            <div><label for="sex">Sex (for the BMR formula)</label><select id="sex"><option value="">Not set</option><option value="m">Male</option><option value="f">Female</option></select></div>
+            <div><label for="age">Age</label><input id="age" inputmode="numeric" autocomplete="off"></div>
+            <div><label for="height">Height, cm</label><input id="height" inputmode="decimal" autocomplete="off"></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Goals</legend>
+          <div class="fgrid">
+            <div><label for="goalW" id="goalWl">Goal weight (kg)</label><input id="goalW" inputmode="decimal" autocomplete="off"></div>
+            <div><label for="goalD">By</label><input type="date" id="goalD"></div>
+            <div><label for="kcalT">Daily food target, kcal</label><input id="kcalT" inputmode="numeric" autocomplete="off"></div>
+            <div><label for="protT">Protein target, g per kg</label><input id="protT" inputmode="decimal" autocomplete="off"></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Energy model</legend>
+          <label for="bmr">Resting burn (BMR)</label>
+          <select id="bmr"><option value="auto">Best available</option><option value="renpho">RENPHO's figure</option><option value="katch">From lean mass (Katch-McArdle)</option><option value="mifflin">From height and age (Mifflin-St Jeor)</option></select>
+          <p class="hint" id="bmrNote"></p>
+          <label for="neat">Everyday activity outside training</label>
+          <select id="neat"><option value="1.2">Mostly sitting (×1.2)</option><option value="1.3">Some walking (×1.3)</option><option value="1.4">On my feet a lot (×1.4)</option><option value="1.5">Physical job (×1.5)</option></select>
+          <label for="minLog">Treat days under this as not fully logged, kcal</label>
+          <input id="minLog" inputmode="numeric" autocomplete="off">
+        </fieldset>
+        <fieldset>
+          <legend>Trend</legend>
+          <label for="alpha">Smoothing</label>
+          <select id="alpha"><option value="0.05">Slow (5% a day)</option><option value="0.1">Standard (10% a day)</option><option value="0.2">Quick (20% a day)</option></select>
+          <label class="chk"><input type="checkbox" id="outl"> Leave out weigh-ins far from the trend</label>
+          <p class="hint">More than 2 kg or 3% from the trend, whichever is larger. They still show on the chart as open circles.</p>
+        </fieldset>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LK='fdh.v1',KG_LB=2.20462,KCAL_KG=7700,DAY=864e5;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DEF={unit:'kg',sex:'',age:'',height:'',bmr:'auto',neat:1.3,minLog:1000,goalW:null,goalD:'',kcalT:'',protT:1.6,alpha:0.1,days:180,outl:true};
+let S={renpho:{},mfp:{},mfpw:{},man:{},acts:[],actsAt:0,prof:null,set:{...DEF},imp:{}};
+try{const x=JSON.parse(localStorage.getItem(LK)||'null');if(x&&typeof x==='object')S={...S,...x,set:{...DEF,...(x.set||{})}}}catch(e){}
+let range=90;try{range=+(localStorage.getItem(LK+'.range')??90)}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}};
+
+/* ---------- formatting ---------- */
+const p2=n=>String(n).padStart(2,'0');
+const dn=k=>Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10))/DAY;
+const dk=n=>{const d=new Date(n*DAY);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())};
+const todayK=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const fd=(k,yr)=>{const d=new Date(dn(k)*DAY);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+(yr||d.getUTCFullYear()!==new Date().getFullYear()?' '+d.getUTCFullYear():'')};
+const fdw=k=>WD[new Date(dn(k)*DAY).getUTCDay()]+' '+fd(k,true);
+const ok=x=>x!=null&&isFinite(x);
+const nf=(x,dp=0)=>ok(x)?(+x).toLocaleString('en-GB',{minimumFractionDigits:dp,maximumFractionDigits:dp}):'—';
+const sg=(x,dp=0)=>ok(x)?((x>0?'+':x<0?'−':'±')+nf(Math.abs(x),dp)):'—';
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const W=kg=>{if(!ok(kg))return '—';const u=S.set.unit;if(u==='lb')return nf(kg*KG_LB,1)+' lb';if(u==='st'){const lb=kg*KG_LB;let st=Math.floor(lb/14),r=Math.round((lb-st*14)*10)/10;if(r>=14){st++;r=0}return st+' st '+nf(r,1)+' lb'}return nf(kg,1)+' kg'};
+const dW=kg=>{if(!ok(kg))return '—';return S.set.unit==='kg'?sg(kg,1)+' kg':sg(kg*KG_LB,1)+' lb'};
+const axW=kg=>{const u=S.set.unit;if(u==='lb')return nf(kg*KG_LB,0);if(u==='st'){const lb=kg*KG_LB,st=Math.floor(lb/14);return st+' st '+Math.round(lb-st*14)}return nf(kg,1)};
+const wIn=kg=>{if(!ok(kg))return '';const u=S.set.unit;if(u==='lb')return String(Math.round(kg*KG_LB*10)/10);if(u==='st'){const lb=kg*KG_LB,st=Math.floor(lb/14);return st+' '+Math.round((lb-st*14)*10)/10}return String(Math.round(kg*10)/10)};
+const parseW=s=>{const n=String(s||'').trim().match(/\d+(?:[.,]\d+)?/g)?.map(x=>+x.replace(',','.'));if(!n||!n.length)return null;const u=S.set.unit;if(u==='lb')return n[0]/KG_LB;if(u==='st')return n.length>1?(n[0]*14+n[1])/KG_LB:n[0]*14/KG_LB;return n[0]};
+const unitLbl=()=>({kg:'kg',lb:'lb',st:'st and lb, e.g. 11 6.5'})[S.set.unit];
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+let tt=0;
+function toast(msg,act){const t=$('toast');t.textContent=msg;if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{t.hidden=true;act.fn()};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,act?9000:4000)}
+
+/* ---------- parsing ---------- */
+function csv(t){
+  t=String(t).replace(/^\uFEFF/,'');
+  const first=t.split(/\r?\n/,1)[0]||'';
+  const dl=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===dl){r.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}
+    else f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}
+  return rows.filter(x=>x.some(y=>y.trim()));
+}
+const num=s=>{s=String(s??'').trim();if(!s||/^[-–—]+$/.test(s))return null;s=s.replace(/[^\d.,\-]/g,'');if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else if(s.includes(',')&&!s.includes('.'))s=s.replace(',','.');else s=s.replace(/,/g,'');const v=parseFloat(s);return isFinite(v)?v:null};
+const mk=(y,mo,d)=>y>1990&&y<2100&&mo>=1&&mo<=12&&d>=1&&d<=31?y+'-'+p2(mo)+'-'+p2(d):null;
+function pdate(s,mdy){s=String(s||'').trim();let m;
+  if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))return mk(+m[1],+m[2],+m[3]);
+  if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return mdy?mk(y,+m[1],+m[2]):mk(y,+m[2],+m[1])}
+  if(m=s.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/)){const mo=MON.findIndex(x=>x.toLowerCase()===m[1].toLowerCase())+1;return mo?mk(+m[3],mo,+m[2]):null}
+  if(m=s.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})/)){const mo=MON.findIndex(x=>x.toLowerCase()===m[2].toLowerCase())+1;return mo?mk(+m[3],mo,+m[1]):null}
+  return null}
+function dateOrder(vals){let a=false,b=false,any=false;for(const s of vals){const m=String(s||'').trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]\d{2,4}/);if(m){any=true;if(+m[1]>12)a=true;if(+m[2]>12)b=true}}return{mdy:b&&!a,amb:any&&!a&&!b}}
+const ptime=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?/);if(!m)return '';let h=+m[1];if(m[3]){const pm=/p/i.test(m[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}return p2(h)+':'+m[2]};
+const r2=x=>ok(x)?Math.round(x*100)/100:null;
+
+function parseRenpho(text,forceMdy){
+  const rows=csv(text);
+  const hi=rows.findIndex(r=>r.some(c=>/weight/i.test(c)));
+  if(hi<0)throw new Error('No weight column found. Is this the RENPHO measurement export?');
+  const low=rows[hi].map(h=>h.trim().toLowerCase());
+  const find=(re,not)=>low.findIndex(h=>re.test(h)&&!(not&&not.test(h)));
+  let dc=find(/date|time of measurement|measure(d|ment)/);const tc=low.findIndex(h=>/^time$/.test(h));if(dc<0)dc=0;
+  const c={w:find(/weight/,/fat|free|lean|muscle|bone|water/),bf:find(/body ?fat/,/mass|free|weight|kg|lb/),mm:find(/muscle mass/,/skeletal/),skm:find(/skeletal/),bmr:find(/bmr|basal/),vf:find(/visceral/),bw:find(/water/),bone:find(/bone/),sub:find(/subcutaneous/),mage:find(/metabolic age|body age/),bmi:find(/^bmi/)};
+  const hW=low[c.w]||'';const unit=/\blbs?\b|\(lb/.test(hW)?'lb':'kg';
+  const body=rows.slice(hi+1);
+  const ord=forceMdy==null?dateOrder(body.map(r=>r[dc])):{mdy:forceMdy,amb:false};
+  const conv=(v,col)=>{if(!ok(v))return null;const lb=unit==='lb'||/lb/i.test(col??'');return lb?v/KG_LB:v};
+  const days={};let n=0,bad=0,dup=0;
+  for(const r of body){
+    const k=pdate(r[dc],ord.mdy);const w=conv(num(r[c.w]),r[c.w]);
+    if(!k||!ok(w)||w<20||w>400){bad++;continue}
+    n++;const t=ptime(tc>=0?r[tc]:r[dc]);
+    const rec={t,w:r2(w)};
+    if(c.bf>=0)rec.bf=r2(num(r[c.bf]));
+    if(c.mm>=0)rec.mm=r2(conv(num(r[c.mm]),r[c.mm]));
+    if(c.bone>=0)rec.bone=r2(conv(num(r[c.bone]),r[c.bone]));
+    for(const f of ['skm','bmr','vf','bw','sub','mage','bmi'])if(c[f]>=0)rec[f]=r2(num(r[c[f]]));
+    for(const f in rec)if(rec[f]==null||rec[f]==='')delete rec[f];
+    const prev=days[k];
+    if(prev){dup++;rec.n=(prev.n||1)+1;if(!prev.t||(t&&t<prev.t))days[k]={...rec};else prev.n=rec.n}else days[k]=rec;
+  }
+  if(!n)throw new Error('Found the columns but no rows with a date and a weight.');
+  const cols=Object.entries({w:'weight',bf:'body fat',mm:'muscle mass',skm:'skeletal muscle',bmr:'BMR',vf:'visceral fat',bw:'body water',bone:'bone mass',sub:'subcutaneous fat',mage:'metabolic age',bmi:'BMI'}).filter(([k])=>c[k]>=0).map(([,v])=>v);
+  return{days,n,bad,dup,cols,unit,amb:ord.amb,mdy:ord.mdy};
+}
+
+let zipLib=null;
+function loadZip(){return zipLib||(zipLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>res(window.JSZip);s.onerror=()=>{zipLib=null;rej(new Error('Could not load the zip reader. Unzip the export and choose the CSV files instead.'))};document.head.append(s)}))}
+async function mfpTexts(files){
+  const out=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){
+      const JSZip=await loadZip();const z=await JSZip.loadAsync(await f.arrayBuffer());
+      for(const e of Object.values(z.files))if(!e.dir&&/\.csv$/i.test(e.name))out.push({name:e.name.split('/').pop(),text:await e.async('string')});
+    }else out.push({name:f.name,text:await f.text()});
+  }
+  return out;
+}
+function parseMfp(texts,wunit){
+  const food={},wt={},files=[];let rawW=[];
+  for(const {name,text} of texts){
+    const rows=csv(text);if(!rows.length){files.push({name,kind:'empty'});continue}
+    const low=rows[0].map(h=>h.trim().toLowerCase());
+    const find=(re,not)=>low.findIndex(h=>re.test(h)&&!(not&&not.test(h)));
+    const dc=find(/^date/);
+    if(dc<0){files.push({name,kind:'skipped: no Date column'});continue}
+    if(/exercise/i.test(name)||find(/exercise/)>=0){files.push({name,kind:'skipped: exercise (Strava covers training)'});continue}
+    const cal=find(/^calories|energy/);
+    if(find(/^meal/)>=0&&cal>=0){
+      const c={kcal:cal,p:find(/protein/),c:find(/carbohydrate/),f:find(/^fat/),fib:find(/fib/),sug:find(/sugar/),na:find(/sodium/)},mc=find(/^meal/);let n=0;
+      const ord=dateOrder(rows.slice(1).map(r=>r[dc]));
+      for(const r of rows.slice(1)){const k=pdate(r[dc],ord.mdy);if(!k)continue;n++;
+        const d=food[k]||(food[k]={kcal:0,p:0,c:0,f:0,fib:0,sug:0,na:0,ml:[]});
+        for(const f in c)if(c[f]>=0)d[f]+=num(r[c[f]])||0;
+        const meal=String(r[mc]||'').trim();if(meal&&!d.ml.includes(meal))d.ml.push(meal)}
+      files.push({name,kind:'food diary',rows:n});continue;
+    }
+    const wc=find(/weight/);
+    if(wc>=0){
+      const bc=find(/body ?fat/);let n=0;const ord=dateOrder(rows.slice(1).map(r=>r[dc]));
+      for(const r of rows.slice(1)){const k=pdate(r[dc],ord.mdy),w=num(r[wc]);if(!k||!ok(w))continue;n++;rawW.push(w);wt[k]={w,bf:bc>=0?num(r[bc]):null}}
+      files.push({name,kind:'measurements',rows:n});continue;
+    }
+    files.push({name,kind:'skipped: not recognised'});
+  }
+  for(const k in food){const d=food[k];for(const f of ['kcal','p','c','f','fib','sug','na'])d[f]=Math.round(d[f]*10)/10;d.m=d.ml.length;delete d.ml}
+  const med=rawW.sort((a,b)=>a-b)[rawW.length>>1];
+  const guess=med>150?'lb':'kg';
+  return{food,wt,files,wunit:wunit||guess,guess,hasW:rawW.length>0};
+}
+
+/* ---------- model ---------- */
+const MET={Run:9.8,TrailRun:10,VirtualRun:9.8,Ride:7.5,VirtualRide:7,MountainBikeRide:8.5,GravelRide:8,EBikeRide:4,Walk:3.5,Hike:6,Swim:8,Rowing:7,VirtualRow:7,WeightTraining:5,Workout:5,Crossfit:8,HighIntensityIntervalTraining:8,Yoga:2.5,Pilates:3,Elliptical:5,StairStepper:8};
+const actOf=a=>{const s=a?.summary||{},st=String(a?.start_local||''),k=st.slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(k))return null;
+  return{id:String(a.id),nm:String(a.name||'Activity'),ty:String(a.sport_type||''),k,t:st.slice(11,16),km:(+s.distance||0)/1000,min:(+s.moving_time||0)/60,kc:ok(+s.total_calories)&&+s.total_calories>0?+s.total_calories:null,re:ok(s.relative_effort)?+s.relative_effort:null}};
+function bmrOf(w,bf,rb){
+  const st=S.set,m=st.bmr,sex=st.sex||(S.prof?.sex)||'';
+  const katch=ok(w)&&ok(bf)?370+21.6*w*(1-bf/100):null;
+  const miff=ok(w)&&+st.height>0&&+st.age>0&&sex?10*w+6.25*+st.height-5*+st.age+(sex==='f'?-161:5):null;
+  if(m==='renpho')return ok(rb)?[rb,'RENPHO']:[null,''];
+  if(m==='katch')return katch?[katch,'lean mass']:[null,''];
+  if(m==='mifflin')return miff?[miff,'height and age']:[null,''];
+  return ok(rb)?[rb,'RENPHO']:katch?[katch,'lean mass']:miff?[miff,'height and age']:[null,''];
+}
+let DAYS=[],VIEW=[];
+function model(){
+  const st=S.set,ks=[...Object.keys(S.renpho),...Object.keys(S.mfp),...Object.keys(S.mfpw),...Object.keys(S.man),...S.acts.map(a=>a.k)].filter(k=>/^\d{4}-\d\d-\d\d$/.test(k));
+  if(!ks.length)return[];
+  const t1=dn(todayK());let t0=Math.min(...ks.map(dn));t0=Math.max(t0,t1-5*366);
+  const byDay={};for(const a of S.acts)(byDay[a.k]||(byDay[a.k]=[])).push(a);
+  const out=[];let tw=null,tb=null,rb=null;const pw=ok(S.prof?.w)?S.prof.w:null;
+  for(let n=t0;n<=t1;n++){
+    const k=dk(n),r=S.renpho[k],m=S.man[k]||{},fw=S.mfpw[k],f=S.mfp[k];
+    const w=ok(m.w)?m.w:ok(r?.w)?r.w:ok(fw?.w)?fw.w:null;
+    const wsrc=ok(m.w)?'hand entry':ok(r?.w)?'RENPHO':ok(fw?.w)?'MyFitnessPal':'';
+    const bf=ok(m.bf)?m.bf:ok(r?.bf)?r.bf:ok(fw?.bf)?fw.bf:null;
+    let out_=false;
+    if(ok(w)&&tw!=null&&st.outl&&Math.abs(w-tw)>Math.max(2,tw*.03))out_=true;
+    if(ok(w)&&!out_)tw=tw==null?w:tw+st.alpha*(w-tw);
+    if(ok(bf)&&bf>2&&bf<70)tb=tb==null?bf:tb+st.alpha*(bf-tb);
+    if(ok(r?.bmr))rb=r.bmr;
+    const kcal=ok(m.kcal)?m.kcal:ok(f?.kcal)?f.kcal:null,prot=ok(m.p)?m.p:ok(f?.p)?f.p:null;
+    const full=ok(kcal)&&kcal>=+st.minLog;
+    const kg=tw??pw;const [bmr,bsrc]=bmrOf(kg,tb,rb);
+    const ex=(byDay[k]||[]).map(a=>{const rest=ok(bmr)?bmr/1440*a.min:(kg||70)*a.min/60;const net=a.kc!=null?Math.max(0,a.kc-rest):Math.max(0,((MET[a.ty]||6)-1)*(kg||70)*a.min/60);return{...a,net,est:a.kc==null}});
+    const exk=ex.reduce((s,a)=>s+a.net,0),km=ex.reduce((s,a)=>s+a.km,0);
+    const burn=ok(bmr)?bmr*st.neat+exk:null;
+    out.push({k,n,w,wsrc,out:out_,tw,bf,tb,kcal,prot,full,f,ex,exk,km,bmr,bsrc,burn,bal:full&&ok(burn)?kcal-burn:null,r,fw,man:S.man[k]});
+  }
+  return out;
+}
+function recon(v){
+  const a=v.find(d=>d.tw!=null),b=v[v.length-1];
+  if(!a||!b||b.tw==null)return null;
+  const D=b.n-a.n;
+  const food=v.filter(d=>d.full&&d.n>=a.n),burns=v.filter(d=>ok(d.burn)).map(d=>d.burn);
+  const dW=b.tw-a.tw,I=mean(food.map(d=>d.kcal));
+  const est=mean(burns);
+  const meas=ok(I)&&D>=14?I-dW*KCAL_KG/D:null;
+  return{D,dW,I,est,meas,gap:ok(est)&&ok(meas)?est-meas:null,cover:D>0?food.length/(D+1):0,nFood:food.length,rate:D>0?dW/D*7:null,a,b};
+}
+function win(n){const v=DAYS.slice(-n);const food=v.filter(d=>d.full);const acts=v.flatMap(d=>d.ex);
+  return{v,food:food.length,kcal:mean(food.map(d=>d.kcal)),prot:mean(food.filter(d=>ok(d.prot)).map(d=>d.prot)),km:v.reduce((s,d)=>s+d.km,0),n:acts.length,exk:v.reduce((s,d)=>s+d.exk,0)/(v.length||1),bal:mean(v.filter(d=>ok(d.bal)).map(d=>d.bal))}}
+
+/* ---------- overview ---------- */
+let strava={state:'wait',msg:'',at:0};
+function chips(){
+  const L=[];
+  const st=strava.state==='ok'||(S.acts.length&&strava.state!=='denied')?'':strava.state==='wait'?'off':'bad';
+  const sTxt=strava.state==='wait'&&!S.acts.length?'Strava: connecting':strava.state==='ok'||strava.state==='wait'?`Strava: ${S.acts.length} activities${S.actsAt?' · '+ago(S.actsAt):''}`:'Strava: '+(strava.short||'not available')+(S.acts.length?`; showing ${S.acts.length} saved activities`:'');
+  L.push([st,sTxt]);
+  const rk=Object.keys(S.renpho).sort();L.push([rk.length?'':'off',rk.length?`RENPHO: to ${fd(rk[rk.length-1])}`:'RENPHO: not imported']);
+  const mk_=Object.keys(S.mfp).sort();L.push([mk_.length?'':'off',mk_.length?`MyFitnessPal: to ${fd(mk_[mk_.length-1])}`:'MyFitnessPal: not imported']);
+  $('chips').innerHTML=L.map(([c,t])=>`<li><i class="${c}"></i>${esc(t)}</li>`).join('');
+}
+function hero(){
+  chips();
+  const v=VIEW,R=recon(v),span=range?`${range===182?'6 months':range===365?'a year':range+' days'}`:'all your data';
+  const hasW=v.some(d=>ok(d.w)),acts=v.flatMap(d=>d.ex),km=acts.reduce((s,a)=>s+a.km,0);
+  let t='Bring your scale, food log and training together',sub='Strava loads through your Claude connector. Import RENPHO and MyFitnessPal exports under Sources.';
+  if(hasW&&R&&R.D>=7){
+    const dir=R.dW<-0.05?'down':R.dW>0.05?'up':'steady';
+    t=dir==='steady'?`Trend weight steady over ${span}`:`Trend weight ${dir} ${W(Math.abs(R.dW)).replace(/^0 st /,'')} over ${span}`;
+    const bal=mean(v.filter(d=>ok(d.bal)).map(d=>d.bal));
+    if(ok(bal)&&Math.abs(bal)>=30)t+=`, eating about ${nf(Math.round(Math.abs(bal)/10)*10)} kcal a day ${bal<0?'under':'over'} estimated burn`;
+    else if(acts.length)t+=` with ${nf(km)} km of training`;
+    sub=goalLine()||`From ${W(R.a.tw)} to ${W(R.b.tw)} on the smoothed trend${acts.length?`, with ${acts.length} activities and ${nf(km)} km on Strava`:''}.`;
+  }else if(acts.length){
+    t=`${nf(km)} km over ${acts.length} activities in ${span}`;
+    sub='Import RENPHO weigh-ins and MyFitnessPal food under Sources to see what your training does to your weight.';
+  }
+  $('title').textContent=t;$('sub').textContent=sub;
+  const last=DAYS[DAYS.length-1],ago7=DAYS[DAYS.length-8],ago30=DAYS[DAYS.length-31];
+  const w7=win(7);
+  const F=[];
+  if(last?.tw!=null)F.push(['Trend weight',W(last.tw),ago7?.tw!=null?dW(last.tw-ago7.tw)+' in 7 days':'','RENPHO'+(Object.keys(S.mfpw).length?' and MyFitnessPal':'')]);
+  else F.push(['Trend weight','—','No weigh-ins yet','RENPHO']);
+  if(last?.tb!=null)F.push(['Body fat',nf(last.tb,1)+'%',ago30?.tb!=null?sg(last.tb-ago30.tb,1)+' points in 30 days':'','RENPHO estimate']);
+  F.push(['Food, last 7 days',ok(w7.kcal)?nf(w7.kcal)+' kcal':'—',w7.food?`${w7.food} of 7 days logged`+(ok(w7.prot)&&last?.tw?` · protein ${nf(w7.prot/last.tw,1)} g/kg`:''):'Nothing logged','MyFitnessPal'+(S.set.kcalT?` · target ${nf(+S.set.kcalT)}`:'')]);
+  F.push(['Training, last 7 days',w7.n?nf(w7.km,1)+' km':'—',w7.n?`${w7.n} ${w7.n===1?'activity':'activities'} · ${nf(w7.exk)} kcal a day net`:'No activities','Strava']);
+  if(R&&ok(R.meas))F.push(['Your measured maintenance',nf(Math.round(R.meas/10)*10)+' kcal',ok(R.est)?`Formula says ${nf(Math.round(R.est/10)*10)}`:'','Calculated over '+span]);
+  else if(ok(last?.burn))F.push(['Estimated daily burn',nf(Math.round(last.burn/10)*10)+' kcal',`BMR ${nf(last.bmr)} from ${last.bsrc}`,'Calculated']);
+  $('figs').innerHTML=F.map(([k,v,d,s])=>`<div class="fig"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="d">${esc(d)}</div><div class="s">${esc(s)}</div></div>`).join('');
+}
+function goalLine(){
+  const g=S.set.goalW,last=DAYS[DAYS.length-1];if(!ok(g)||last?.tw==null)return '';
+  const left=last.tw-g;if(Math.abs(left)<0.2)return `At your goal of ${W(g)}.`;
+  const v=DAYS.slice(-28).filter(d=>d.tw!=null);const rate=v.length>1?(v[v.length-1].tw-v[0].tw)/(v[v.length-1].n-v[0].n)*7:null;
+  let s=`${W(Math.abs(left))} to your goal of ${W(g)}.`;
+  if(ok(rate)&&Math.sign(rate)===-Math.sign(left)&&Math.abs(rate)>0.02){const wk=Math.abs(left/rate);const d=new Date(Date.now()+wk*7*DAY);s+=` At the last four weeks' rate (${dW(rate)} a week) you'd get there around ${MON[d.getMonth()]} ${d.getFullYear()}.`}
+  else if(ok(rate))s+=` The last four weeks moved ${dW(rate)} a week, so not towards it yet.`;
+  if(S.set.goalD){const wks=(dn(S.set.goalD)-last.n)/7;if(wks>0){const need=left/wks;s+=` To make ${fd(S.set.goalD,true)} needs ${dW(-need)} a week, about ${nf(Math.round(Math.abs(need)*KCAL_KG/7/10)*10)} kcal a day ${left>0?'under':'over'} maintenance.`}}
+  return s;
+}
+function renderRec(){
+  const R=recon(VIEW),el=$('rec');
+  if(!R||R.D<14||!ok(R.I)){el.innerHTML=`<p>This check needs at least two weeks with weigh-ins and logged food in the selected range. It compares what your logged food and estimated burn predict with what your trend weight actually did.</p>`;return}
+  const pred=ok(R.est)?(R.I-R.est)*R.D/KCAL_KG:null;
+  const mx=Math.max(R.I,R.est||0,R.meas||0)*1.05;
+  const row=(l,v,c)=>`<div class="rrow"><span>${esc(l)}</span><span class="tr"><i class="${c||''}" style="width:${Math.max(2,v/mx*100).toFixed(1)}%"></i></span><b>${nf(Math.round(v/10)*10)} kcal</b></div>`;
+  let h=`<p>Over ${R.D+1} days, from ${fd(R.a.k)} to ${fd(R.b.k)}.</p><div class="rec">${row('Logged food, a day',R.I)}${ok(R.est)?row('Formula burn, a day',R.est,'e'):''}${row('Burn your trend implies',R.meas)}</div>`;
+  let vd='';
+  if(ok(pred))vd+=`Your logs predict ${dW(pred)}; the trend moved ${dW(R.dW)}. `;
+  if(ok(R.gap)){const g=Math.round(R.gap/10)*10;
+    vd+=Math.abs(g)<100?`That is within 100 kcal a day: your logging and the formula agree well.`:g>0?`Your body behaves as if it burns about ${nf(Math.abs(g))} kcal a day less than the formula, or food is under-logged by that much (sauces, drinks, weekends). Use ${nf(Math.round(R.meas/10)*10)} kcal as your working maintenance.`:`Your body behaves as if it burns about ${nf(Math.abs(g))} kcal a day more than the formula, or some logged food was not eaten. Use ${nf(Math.round(R.meas/10)*10)} kcal as your working maintenance.`}
+  if(R.cover<.7)vd+=` Only ${R.nFood} of ${R.D+1} days are fully logged, so treat this with care.`;
+  h+=`<p class="verdict">${esc(vd)}</p><p class="hint">Uses about 7,700 kcal per kg of body weight change, a standard approximation. Short ranges are swayed by water weight.</p>`;
+  el.innerHTML=h;
+}
+
+/* ---------- chart ---------- */
+let G=null,HI=-1;
+function ticks(lo,hi,n){const span=hi-lo||1,raw=span/n,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw)||raw;const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(6));return out}
+function draw(){
+  const svg=$('svg'),v=VIEW;$('tip').hidden=true;HI=-1;
+  const any=v.some(d=>ok(d.w)||ok(d.kcal)||d.ex.length);
+  $('empty').hidden=any;svg.style.display=any?'':'none';if(!any){svg.innerHTML='';return}
+  const Wd=Math.max(300,svg.clientWidth||700),L=4,R=56,TT=24,GAP=16;
+  const strips=[];
+  if(v.some(d=>ok(d.w)))strips.push({id:'w',h:Wd<500?150:200,t:'Weight · dots are weigh-ins, the line is the trend'});
+  if(v.some(d=>ok(d.bf)))strips.push({id:'b',h:80,t:'Body fat %'});
+  if(v.some(d=>ok(d.kcal)))strips.push({id:'e',h:100,t:'Daily balance, kcal · logged food minus estimated burn'});
+  if(v.some(d=>d.ex.length))strips.push({id:'t',h:64,t:'Training, net kcal · Strava'});
+  let y=0;for(const s of strips){s.y0=y+TT;s.y1=s.y0+s.h;y=s.y1+GAP}
+  const H=y+8,n0=v[0].n,N=v.length,bw=(Wd-L-R)/N,X=n=>L+(n-n0+.5)*bw;
+  let o='';
+  const yax=(s,vals,fmt)=>vals.map(t=>`<line x1="${L}" x2="${Wd-R}" y1="${s.Y(t).toFixed(1)}" y2="${s.Y(t).toFixed(1)}" stroke="var(--grid)"/><text x="${Wd-R+6}" y="${(s.Y(t)+4).toFixed(1)}">${esc(fmt(t))}</text>`).join('');
+  const path=(pts)=>{let p='',on=false;for(const [x,yy] of pts){if(yy==null){on=false;continue}p+=(on?'L':'M')+x.toFixed(1)+' '+yy.toFixed(1);on=true}return p};
+  for(const s of strips){
+    o+=`<text class="st" x="${L}" y="${s.y0-8}">${esc(s.t)}</text>`;
+    if(s.id==='w'||s.id==='b'){
+      const f=s.id==='w'?['w','tw']:['bf','tb'];
+      const vals=v.flatMap(d=>[d[f[0]],d[f[1]]]).filter(ok);
+      if(s.id==='w'&&ok(S.set.goalW)){const g=S.set.goalW;if(g>Math.min(...vals)-4&&g<Math.max(...vals)+4)vals.push(g)}
+      let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.08,s.id==='w'?.3:.3);lo-=pad;hi+=pad;
+      s.Y=x=>s.y1-(x-lo)/(hi-lo)*s.h;
+      const tk=s.id==='w'&&S.set.unit!=='kg'?ticks(lo*KG_LB,hi*KG_LB,3).map(t=>t/KG_LB):ticks(lo,hi,3);
+      o+=yax(s,tk,s.id==='w'?axW:t=>nf(t,1)+'%');
+      if(s.id==='w'&&ok(S.set.goalW)&&S.set.goalW>=lo&&S.set.goalW<=hi){const gy=s.Y(S.set.goalW).toFixed(1);o+=`<line x1="${L}" x2="${Wd-R}" y1="${gy}" y2="${gy}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".6"/><text x="${L+4}" y="${gy-5}">Goal</text>`}
+      const r=bw<3?1.8:2.6;
+      o+=v.filter(d=>ok(d[f[0]])).map(d=>d.out&&s.id==='w'?`<circle cx="${X(d.n).toFixed(1)}" cy="${s.Y(d.w).toFixed(1)}" r="${r+.6}" fill="none" stroke="var(--red)" stroke-width="1.5"/>`:`<circle cx="${X(d.n).toFixed(1)}" cy="${s.Y(d[f[0]]).toFixed(1)}" r="${r}" fill="var(--dot)"/>`).join('');
+      o+=`<path d="${path(v.map(d=>[X(d.n),d[f[1]]!=null?s.Y(d[f[1]]):null]))}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>`;
+    }else if(s.id==='e'){
+      const b=v.map(d=>d.bal).filter(ok);const cap=1800;
+      let lo=Math.max(-cap,Math.min(0,...b)),hi=Math.min(cap,Math.max(0,...b));if(hi-lo<400){lo=Math.min(lo,-200);hi=Math.max(hi,200)}
+      s.Y=x=>s.y1-(Math.max(lo,Math.min(hi,x))-lo)/(hi-lo)*s.h;
+      o+=yax(s,ticks(lo,hi,3),t=>sg(t));
+      const z=s.Y(0),gw=Math.max(1,bw-(bw>4?2:bw>2?1:0));
+      o+=v.filter(d=>ok(d.bal)).map(d=>{const y1=s.Y(d.bal),top=Math.min(y1,z),h=Math.max(1,Math.abs(y1-z));return`<rect x="${(X(d.n)-gw/2).toFixed(1)}" y="${top.toFixed(1)}" width="${gw.toFixed(1)}" height="${h.toFixed(1)}" fill="${d.bal<0?'var(--s1)':'var(--red)'}" rx="${gw>5?1.5:0}"/>`}).join('');
+      o+=v.filter(d=>ok(d.kcal)&&!d.full).map(d=>`<rect x="${(X(d.n)-gw/2).toFixed(1)}" y="${(z-2).toFixed(1)}" width="${gw.toFixed(1)}" height="4" fill="var(--dot)"/>`).join('');
+      o+=`<line x1="${L}" x2="${Wd-R}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="var(--mut)"/>`;
+    }else{
+      const mx=Math.max(100,...v.map(d=>d.exk));s.Y=x=>s.y1-x/mx*s.h;
+      o+=yax(s,[0,...ticks(0,mx,2).filter(t=>t>0&&t<=mx)],t=>nf(t));
+      const gw=Math.max(1.5,bw-(bw>4?2:bw>2?1:0));
+      o+=v.filter(d=>d.exk>0).map(d=>`<rect x="${(X(d.n)-gw/2).toFixed(1)}" y="${s.Y(d.exk).toFixed(1)}" width="${gw.toFixed(1)}" height="${(s.y1-s.Y(d.exk)).toFixed(1)}" fill="var(--aq)" rx="${gw>5?1.5:0}"/>`).join('');
+    }
+  }
+  /* month / week labels under the last strip */
+  const yb=y-GAP+16,lab=[];let lastX=-99;
+  const step=N<=45?7:N<=120?14:0;
+  for(const d of v){const day=+d.k.slice(8);const isTick=step?(new Date(d.n*DAY).getUTCDay()===1&&(step===7||Math.floor((d.n-n0)/7)%2===0)):day===1;
+    if(!isTick)continue;const x=X(d.n);if(x-lastX<56||x>Wd-R-20)continue;lastX=x;
+    lab.push(`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${strips[0].y0}" y2="${yb-14}" stroke="var(--grid)"/><text x="${x.toFixed(1)}" y="${yb}" text-anchor="middle">${esc(step?fd(d.k):MON[+d.k.slice(5,7)-1]+(d.k.slice(5,7)==='01'?' '+d.k.slice(0,4):''))}</text>`)}
+  o=lab.join('')+o;
+  o+=`<line id="xh" x1="0" x2="0" y1="${strips[0].y0-4}" y2="${yb-14}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/>`;
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H+12}`);svg.style.height=(H+12)+'px';svg.innerHTML=o;
+  G={L,R,bw,N,X,Wd};
+}
+function hover(i){
+  if(!G||!VIEW.length)return;i=Math.max(0,Math.min(VIEW.length-1,i));HI=i;const d=VIEW[i],x=G.X(d.n);
+  const xh=$('xh');if(xh){xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.setAttribute('visibility','visible')}
+  const row=(a,b)=>`<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+  let h=`<b>${esc(fdw(d.k))}</b>`;
+  if(ok(d.w))h+=row('Weigh-in',W(d.w)+(d.out?' (left out)':''));
+  if(d.tw!=null)h+=row('Trend',W(d.tw));
+  if(ok(d.bf))h+=row('Body fat',nf(d.bf,1)+'%');
+  if(ok(d.kcal))h+=row('Food',nf(d.kcal)+' kcal'+(d.full?'':' (partial)'));
+  if(ok(d.prot))h+=row('Protein',nf(d.prot)+' g');
+  for(const a of d.ex)h+=`<span class="a">${esc(a.nm)} · ${esc(nf(a.km,1))} km · ${esc(nf(a.net))} kcal net${a.est?' (estimated)':''}</span>`;
+  if(ok(d.burn))h+=row('Estimated burn',nf(d.burn)+' kcal');
+  if(ok(d.bal))h+=row('Balance',sg(d.bal)+' kcal');
+  if(!ok(d.w)&&!ok(d.kcal)&&!d.ex.length)h+='<span class="a">No data for this day</span>';
+  const tip=$('tip');tip.innerHTML=h;tip.hidden=false;
+  const cw=$('chart').clientWidth,tw=tip.offsetWidth,sx=x/G.Wd*$('svg').clientWidth;
+  tip.style.left=Math.max(0,Math.min(cw-tw,sx>cw/2?sx-tw-14:sx+14))+'px';tip.style.top='28px';
+}
+function unhover(){HI=-1;$('tip').hidden=true;const xh=$('xh');if(xh)xh.setAttribute('visibility','hidden')}
+{
+  const svg=$('svg');
+  svg.addEventListener('pointermove',e=>{if(!G)return;const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)*G.Wd/r.width;hover(Math.floor((x-G.L)/G.bw))});
+  svg.addEventListener('pointerleave',unhover);
+  svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();hover(HI<0?VIEW.length-1:HI+(e.key==='ArrowLeft'?-1:1))}else if(e.key==='Escape')unhover()});
+  svg.addEventListener('blur',unhover);
+  let lw=0;const ro=new ResizeObserver(()=>{const w=svg.clientWidth;if(w&&Math.abs(w-lw)>2){lw=w;draw()}});ro.observe($('chart'));
+}
+const RANGES=[[30,'1 mo'],[90,'3 mo'],[182,'6 mo'],[365,'1 yr'],[0,'All']];
+function renderRange(){$('range').innerHTML=RANGES.map(([n,l])=>`<button data-r="${n}" aria-pressed="${n===range}">${l}</button>`).join('');
+  $('rangeNote').textContent=VIEW.length?`${fd(VIEW[0].k,true)} to ${fd(VIEW[VIEW.length-1].k,true)}`:''}
+$('range').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=+b.dataset.r;try{localStorage.setItem(LK+'.range',range)}catch(_){}render()});
+
+/* ---------- weeks ---------- */
+function weeks(v){
+  const g=new Map();for(const d of v){const wd=(new Date(d.n*DAY).getUTCDay()+6)%7,m=d.n-wd;if(!g.has(m))g.set(m,[]);g.get(m).push(d)}
+  return[...g.entries()].map(([m,ds])=>{const food=ds.filter(d=>d.full),last=[...ds].reverse().find(d=>d.tw!=null),acts=ds.flatMap(d=>d.ex);
+    return{m,k:dk(m),ds,tw:last?.tw,tb:[...ds].reverse().find(d=>d.tb!=null)?.tb,kcal:mean(food.map(d=>d.kcal)),prot:mean(food.filter(d=>ok(d.prot)).map(d=>d.prot)),km:acts.reduce((s,a)=>s+a.km,0),n:acts.length,exk:ds.reduce((s,d)=>s+d.exk,0)/ds.length,bal:mean(ds.filter(d=>ok(d.bal)).map(d=>d.bal)),nf:food.length,nw:ds.filter(d=>ok(d.w)).length,len:ds.length}}).reverse();
+}
+function renderWeeks(){
+  const ws=weeks(DAYS.slice(-Math.max(range||DAYS.length,28)));
+  if(!ws.length){$('wkT').innerHTML='<tbody><tr><td>No data yet. Add a source under Sources.</td></tr></tbody>';return}
+  const head=['Week of','Trend weight','Change','Body fat','Food, kcal/day','Protein, g/kg','Training','Exercise, kcal/day','Balance, kcal/day','Days logged (food · weigh-ins)'];
+  const rows=ws.map((w,i)=>{const prev=ws[i+1];const ch=w.tw!=null&&prev?.tw!=null?w.tw-prev.tw:null;
+    return`<tr class="${i===0?'cur':''}"><td>${esc(fd(w.k))}${w.len<7?(i===0?' (so far)':' (part week)'):''}</td><td>${esc(W(w.tw))}</td><td class="${ch<0?'neg':ch>0?'pos':''}">${esc(dW(ch))}</td><td>${w.tb!=null?nf(w.tb,1)+'%':'—'}</td><td>${nf(w.kcal)}</td><td>${ok(w.prot)&&w.tw?nf(w.prot/w.tw,1):'—'}</td><td>${w.n?esc(nf(w.km,1)+' km · '+w.n):'—'}</td><td>${w.n?nf(w.exk):'—'}</td><td class="${w.bal<0?'neg':w.bal>0?'pos':''}">${ok(w.bal)?sg(w.bal):'—'}</td><td>${w.nf} · ${w.nw}</td></tr>`}).join('');
+  $('wkT').innerHTML=`<thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
+}
+
+/* ---------- quality ---------- */
+function renderQuality(){
+  const v=VIEW.length?VIEW:[];const N=v.length;
+  $('qH').textContent=N?`Data quality, ${fd(v[0].k,true)} to ${fd(v[N-1].k,true)}`:'Data quality';
+  if(!N){$('cov').innerHTML='<p>No data yet.</p>';$('issues').innerHTML='';$('qNote').textContent='';lineage();return}
+  const gap=N>120?'0':'1px';
+  const rowC=(l,f,pc)=>`<div class="rw"><span>${esc(l)}</span><div class="cells" style="grid-template-columns:repeat(${N},minmax(0,1fr));gap:${gap}">${v.map(f).join('')}</div><span class="pc">${pc}%</span></div>`;
+  const nW=v.filter(d=>ok(d.w)).length,nF=v.filter(d=>d.full).length,nT=v.filter(d=>d.ex.length).length;
+  $('cov').innerHTML=rowC('Weigh-ins',d=>`<i class="${ok(d.w)?'y':''}"></i>`,Math.round(nW/N*100))+rowC('Food fully logged',d=>`<i class="${d.full?'y':ok(d.kcal)?'p':''}"></i>`,Math.round(nF/N*100))+rowC('Training days',d=>`<i class="${d.ex.length?'t':''}"></i>`,Math.round(nT/N*100));
+  $('qNote').textContent=`Each cell is one day. Lighter food cells are days logged under ${nf(+S.set.minLog)} kcal, treated as incomplete. Change the range on the Overview.`;
+  const part=v.filter(d=>ok(d.kcal)&&!d.full),outl=v.filter(d=>d.out),dup=v.filter(d=>d.r?.n>1),est=v.flatMap(d=>d.ex.filter(a=>a.est)),conf=v.filter(d=>ok(d.r?.w)&&ok(d.fw?.w)&&Math.abs(d.r.w-d.fw.w)>0.3),fromM=v.filter(d=>d.wsrc==='MyFitnessPal');
+  let gapMax=0,run=0;for(const d of v){run=ok(d.w)?0:run+1;gapMax=Math.max(gapMax,run)}
+  const list=(a,f)=>a.length?' '+a.slice(0,6).map(f).join(', ')+(a.length>6?` and ${a.length-6} more`:''):'';
+  const I=[
+    [part.length,'Partly logged food days','Left out of balance and maintenance figures.'+list(part,d=>fd(d.k))],
+    [outl.length,'Weigh-ins far from the trend','Usually a clothed weigh-in, another person, or a big water swing. Left out of the trend.'+list(outl,d=>fd(d.k)+' '+W(d.w))],
+    [dup.length,'Days with more than one weigh-in','The earliest of the day is used, so the time of day stays consistent.'],
+    [conf.length,'RENPHO and MyFitnessPal disagree by over 0.3 kg','Usually a sync that picked a later weigh-in. RENPHO is used.'+list(conf,d=>fd(d.k))],
+    [fromM.length,'Weights taken from MyFitnessPal','No RENPHO weigh-in that day, so the synced MyFitnessPal weight fills the gap.'],
+    [est.length,'Activities without Strava calories','Estimated from typical effort for the sport, duration and your weight.'+list(est,a=>fd(a.k)+' '+a.nm)],
+    [gapMax,'Longest run of days without a weigh-in','The trend holds its last value through gaps, so long gaps make it lag.']
+  ];
+  $('issues').innerHTML=I.map(([n,t,s])=>`<li><span class="n ${n?'':'z'}">${n}</span><span>${esc(t)}<small>${esc(s)}</small></span></li>`).join('');
+  lineage();
+}
+function lineage(){
+  const last=DAYS[DAYS.length-1];
+  const L=[['Weight','Hand entry, else RENPHO (earliest weigh-in of the day), else the weight MyFitnessPal holds.'],
+    ['Trend weight',`Exponential smoothing, ${Math.round(S.set.alpha*100)}% of each new weigh-in${S.set.outl?', leaving out weigh-ins far from the trend':''}.`],
+    ['Body fat','RENPHO bioimpedance estimate; trend smoothed the same way.'],
+    ['Food','MyFitnessPal nutrition export, all meals summed by day. Hand entry wins.'],
+    ['Training','Strava activities, live. Net kcal is Strava calories minus resting burn for the moving time.'],
+    ['Resting burn (BMR)',last?.bsrc?`Currently ${nf(last.bmr)} kcal, from ${last.bsrc}.`:'Needs RENPHO BMR, body fat, or height, age and sex in Settings.'],
+    ['Estimated burn',`BMR × ${S.set.neat} for everyday activity, plus net training kcal.`],
+    ['Balance','Logged food minus estimated burn, only on fully logged days.'],
+    ['Measured maintenance','Average logged food minus trend change × 7,700 kcal per kg, over the range.']];
+  $('lin').innerHTML=L.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
+}
+
+/* ---------- sources ---------- */
+function renderSources(){
+  const rk=Object.keys(S.renpho).sort(),fk=Object.keys(S.mfp).sort(),wk=Object.keys(S.mfpw);
+  $('stRenpho').textContent=rk.length?`${nf(rk.length)} days of weigh-ins, ${fd(rk[0],true)} to ${fd(rk[rk.length-1],true)}${S.imp.renpho?'. Imported '+ago(S.imp.renpho):''}.`:'Nothing imported yet.';
+  $('stMfp').textContent=fk.length||wk.length?`${nf(fk.length)} days of food${wk.length?` and ${nf(wk.length)} weights`:''}${fk.length?`, ${fd(fk[0],true)} to ${fd(fk[fk.length-1],true)}`:''}${S.imp.mfp?'. Imported '+ago(S.imp.mfp):''}.`:'Nothing imported yet.';
+  $('stStrava').textContent=strava.msg||(S.acts.length?`${S.acts.length} activities loaded${S.actsAt?', '+ago(S.actsAt):''}.`:'Waiting for the connector…');
+  $('stAllow').hidden=strava.state!=='approval';
+  $('stRefresh').disabled=!mcp;
+  $('clrRenpho').hidden=!rk.length;$('clrMfp').hidden=!(fk.length||wk.length);
+  $('mWl').textContent=`Weight (${unitLbl()})`;
+  const mk=Object.keys(S.man).sort().reverse();
+  $('manL').innerHTML=mk.slice(0,12).map(k=>{const m=S.man[k];const p=[ok(m.w)?W(m.w):'',ok(m.bf)?nf(m.bf,1)+'%':'',ok(m.kcal)?nf(m.kcal)+' kcal':'',ok(m.p)?nf(m.p)+' g protein':''].filter(Boolean).join(' · ');return`<li><span>${esc(fd(k,true))}: ${esc(p)}</span><button class="ghost" data-del="${esc(k)}">Delete</button></li>`}).join('');
+}
+let pending=null,undo=null;
+async function readRenpho(text,label){
+  try{const res=parseRenpho(text);pending={src:'renpho',text,res,label};preview()}catch(e){pending=null;showPrevErr(e.message)}
+}
+async function readMfp(files){
+  try{const texts=await mfpTexts(files);const res=parseMfp(texts);if(!Object.keys(res.food).length&&!res.hasW)throw new Error('No food diary or measurement file found. Choose the export .zip, or the Nutrition-Summary CSV inside it.');pending={src:'mfp',texts,res};preview()}catch(e){pending=null;showPrevErr(e.message)}
+}
+function showPrevErr(m){const p=$('prev');p.hidden=false;p.innerHTML=`<h3>Couldn't read that file</h3><p>${esc(m)}</p><button id="pvX">Close</button>`;$('pvX').onclick=()=>p.hidden=true}
+function preview(){
+  const p=$('prev'),P=pending;if(!P){p.hidden=true;return}
+  let h='';
+  if(P.src==='renpho'){const r=P.res,ks=Object.keys(r.days).sort(),nw=ks.filter(k=>!S.renpho[k]).length;
+    h=`<h3>RENPHO: ${nf(ks.length)} days ready</h3><ul><li>${nf(r.n)} weigh-ins from ${esc(fd(ks[0],true))} to ${esc(fd(ks[ks.length-1],true))}; ${nf(nw)} days are new, ${nf(ks.length-nw)} replace what's stored.</li><li>Columns found: ${esc(r.cols.join(', '))}. Weight read in ${r.unit}.</li>${r.dup?`<li>${nf(r.dup)} extra weigh-ins on days already measured; the earliest of each day is kept.</li>`:''}${r.bad?`<li>${nf(r.bad)} rows skipped with no readable date or weight.</li>`:''}</ul>
+    ${r.amb||P.mdy!=null?`<label class="chk"><input type="checkbox" id="pvMdy" ${r.mdy?'checked':''}> Dates are month first (US style). Now reading ${esc(fd(ks[0],true))} as the first day.</label>`:''}`}
+  else{const r=P.res,fk=Object.keys(r.food).sort(),wk=Object.keys(r.wt).sort(),nw=fk.filter(k=>!S.mfp[k]).length;
+    h=`<h3>MyFitnessPal: ${nf(fk.length)} days of food${wk.length?`, ${nf(wk.length)} weights`:''}</h3><ul>${fk.length?`<li>Food from ${esc(fd(fk[0],true))} to ${esc(fd(fk[fk.length-1],true))}; ${nf(nw)} days are new, ${nf(fk.length-nw)} replace what's stored.</li>`:''}${r.files.map(f=>`<li>${esc(f.name)}: ${esc(f.kind)}${f.rows?` (${nf(f.rows)} rows)`:''}</li>`).join('')}</ul>
+    ${wk.length?`<label for="pvU">Weights in this file are in</label><select id="pvU" style="max-width:220px"><option value="kg" ${r.wunit==='kg'?'selected':''}>kg</option><option value="lb" ${r.wunit==='lb'?'selected':''}>lb</option></select>`:''}`}
+  h+=`<div class="bar" style="margin-top:14px"><button class="pri" id="pvOk">Save import</button><button id="pvNo">Cancel</button></div>`;
+  p.innerHTML=h;p.hidden=false;
+  $('pvOk').onclick=applyImport;$('pvNo').onclick=()=>{pending=null;p.hidden=true};
+  const m=$('pvMdy');if(m)m.onchange=()=>{try{P.res=parseRenpho(P.text,m.checked);P.mdy=m.checked;preview()}catch(e){showPrevErr(e.message)}};
+  const u=$('pvU');if(u)u.onchange=()=>{P.res.wunit=u.value};
+  p.scrollIntoView({block:'nearest'});
+}
+async function applyImport(){
+  const P=pending;if(!P)return;pending=null;$('prev').hidden=true;
+  const months=new Set();
+  if(P.src==='renpho'){undo={renpho:{...S.renpho}};for(const [k,d] of Object.entries(P.res.days)){S.renpho[k]=d;months.add(k.slice(0,7))}S.imp.renpho=Date.now()}
+  else{undo={mfp:{...S.mfp},mfpw:{...S.mfpw}};const f=P.res.wunit==='lb'?1/KG_LB:1;
+    for(const [k,d] of Object.entries(P.res.food)){S.mfp[k]=d;months.add(k.slice(0,7))}
+    for(const [k,d] of Object.entries(P.res.wt)){S.mfpw[k]={w:r2(d.w*f),...(ok(d.bf)?{bf:d.bf}:{})};months.add(k.slice(0,7))}S.imp.mfp=Date.now()}
+  undo.src=P.src;undo.months=[...months];
+  saveLocal();render();
+  toast(`Imported ${months.size} months of ${P.src==='renpho'?'RENPHO':'MyFitnessPal'} data`,{label:'Undo',fn:doUndo});
+  await pushMonths(P.src==='renpho'?'renpho':'mfp',months);
+}
+async function doUndo(){if(!undo)return;const u=undo;undo=null;for(const k of ['renpho','mfp','mfpw'])if(u[k])S[k]=u[k];saveLocal();render();toast('Import undone');await pushMonths(u.src,new Set(u.months))}
+for(const [inp,drop,fn] of [['fRenpho','dRenpho',fs=>fs[0]&&fs[0].text().then(t=>readRenpho(t,fs[0].name))],['fMfp','dMfp',fs=>fs.length&&readMfp(fs)]]){
+  $(inp).addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';fn(fs)});
+  const d=$(drop);
+  d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});
+  d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');fn([...e.dataTransfer.files])});
+}
+$('pRenphoBtn').onclick=()=>{const t=$('pRenpho').value;if(t.trim())readRenpho(t,'pasted text')};
+function twoStep(btn,label,fn){let armed=0;btn.onclick=()=>{if(armed&&Date.now()-armed<5000){armed=0;btn.textContent=label;fn();return}armed=Date.now();btn.textContent='Click again to delete it all';setTimeout(()=>{if(armed){armed=0;btn.textContent=label}},5000)}}
+twoStep($('clrRenpho'),'Clear RENPHO data',async()=>{const ms=new Set(Object.keys(S.renpho).map(k=>k.slice(0,7)));undo={src:'renpho',renpho:{...S.renpho},months:[...ms]};S.renpho={};saveLocal();render();toast('RENPHO data cleared',{label:'Undo',fn:doUndo});await pushMonths('renpho',ms)});
+twoStep($('clrMfp'),'Clear MyFitnessPal data',async()=>{const ms=new Set([...Object.keys(S.mfp),...Object.keys(S.mfpw)].map(k=>k.slice(0,7)));undo={src:'mfp',mfp:{...S.mfp},mfpw:{...S.mfpw},months:[...ms]};S.mfp={};S.mfpw={};saveLocal();render();toast('MyFitnessPal data cleared',{label:'Undo',fn:doUndo});await pushMonths('mfp',ms)});
+$('manF').addEventListener('submit',async e=>{e.preventDefault();
+  const k=$('mDate').value||todayK();if(!/^\d{4}-\d\d-\d\d$/.test(k))return;
+  const rec={w:r2(parseW($('mW').value)),bf:r2(num($('mBf').value)),kcal:num($('mK').value),p:num($('mP').value)};
+  for(const f in rec)if(!ok(rec[f]))delete rec[f];
+  if(!Object.keys(rec).length){$('manMsg').textContent='Enter at least one value.';return}
+  S.man[k]={...(S.man[k]||{}),...rec};saveLocal();render();
+  for(const id of ['mW','mBf','mK','mP'])$(id).value='';$('manMsg').textContent='Saved '+fd(k,true)+'.';
+  await pushMonths('manual',new Set([k.slice(0,7)]));
+});
+$('manL').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.del;const old=S.man[k];delete S.man[k];saveLocal();render();
+  toast('Deleted '+fd(k,true),{label:'Undo',fn:async()=>{S.man[k]=old;saveLocal();render();await pushMonths('manual',new Set([k.slice(0,7)]))}});await pushMonths('manual',new Set([k.slice(0,7)]))});
+
+function dailyCsv(){
+  const H=['date','weight_kg','weight_source','trend_kg','weigh_in_left_out','body_fat_pct','body_fat_trend_pct','muscle_mass_kg','visceral_fat','renpho_bmr_kcal','food_kcal','protein_g','carbs_g','fat_g','fibre_g','food_fully_logged','activities','distance_km','training_kcal_net','bmr_kcal','estimated_burn_kcal','balance_kcal'];
+  const q=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  const f=(x,dp)=>ok(x)?String(Math.round(x*10**dp)/10**dp):'';
+  const rows=DAYS.map(d=>[d.k,f(d.w,2),d.wsrc,f(d.tw,2),d.out?'1':'',f(d.bf,1),f(d.tb,2),f(d.r?.mm,2),f(d.r?.vf,1),f(d.r?.bmr,0),f(d.kcal,0),f(d.prot,1),f(d.f?.c,1),f(d.f?.f,1),f(d.f?.fib,1),ok(d.kcal)?(d.full?'1':'0'):'',d.ex.map(a=>a.nm+' ('+a.ty+')').join('; '),f(d.km,2),f(d.exk,0),f(d.bmr,0),f(d.burn,0),f(d.bal,0)].map(x=>q(String(x))).join(','));
+  return[H.join(','),...rows].join('\n');
+}
+$('dlCsv').onclick=async()=>{if(!DAYS.length){$('dlNote').textContent='Nothing to export yet.';return}
+  const name=`fitness-daily-${todayK()}.csv`,blob=new Blob([dailyCsv()],{type:'text/csv'});
+  if(dl){try{await dl.save({filename:name,data:blob});$('dlNote').textContent='Saved '+name+'.'}catch(e){$('dlNote').textContent='The download was not saved. Use Copy CSV instead.'}}
+  else{try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();$('dlNote').textContent='If nothing downloaded, use Copy CSV.'}catch(e){$('dlNote').textContent='Use Copy CSV instead.'}}};
+$('cpCsv').onclick=async()=>{if(!DAYS.length)return;try{await navigator.clipboard.writeText(dailyCsv());$('dlNote').textContent=`Copied ${DAYS.length} days. Paste into a spreadsheet.`}catch(e){$('dlNote').textContent='Copy was blocked here. Use Download instead.'}};
+
+/* ---------- settings ---------- */
+const SF=['unit','sex','age','height','bmr','neat','minLog','alpha','goalD','kcalT','protT'];
+function fillSettings(){
+  const s=S.set;for(const id of SF){const e=$(id);if(e&&document.activeElement!==e)e.value=s[id]??''}
+  if(!s.sex&&S.prof?.sex&&document.activeElement!==$('sex'))$('sex').value=S.prof.sex;
+  if(document.activeElement!==$('goalW'))$('goalW').value=wIn(s.goalW);
+  $('outl').checked=!!s.outl;$('goalWl').textContent=`Goal weight (${unitLbl()})`;
+  $('days').value=String(s.days);
+  const last=DAYS[DAYS.length-1];
+  $('bmrNote').textContent=last?.bsrc?`Now ${nf(last.bmr)} kcal a day, from ${last.bsrc}.`:'No figure yet: import RENPHO, or enter height, age and sex.';
+}
+let setT=0;
+function saveSettings(){saveLocal();render();clearTimeout(setT);setT=setTimeout(()=>{if(db&&me)setDoc().set({...S.set}).catch(()=>toast('Settings kept in this browser; could not save online'))},700)}
+for(const id of SF)$(id).addEventListener('change',()=>{const v=$(id).value;S.set[id]=['neat','alpha'].includes(id)?+v:['minLog'].includes(id)?(num(v)??DEF.minLog):v;saveSettings()});
+$('goalW').addEventListener('change',()=>{S.set.goalW=r2(parseW($('goalW').value));saveSettings()});
+$('outl').addEventListener('change',()=>{S.set.outl=$('outl').checked;saveSettings()});
+$('days').addEventListener('change',()=>{S.set.days=+$('days').value;saveSettings();watchStrava()});
+
+/* ---------- routing and render ---------- */
+const VIEWS=['overview','weeks','quality','sources','settings'];
+const route=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'overview'};
+function show(){const r=route();for(const v of VIEWS)$('v-'+v).hidden=v!==r;document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')==='#'+r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render()}
+addEventListener('hashchange',()=>{show();scrollTo(0,0)});
+function render(){
+  DAYS=model();VIEW=range?DAYS.slice(-range):DAYS;
+  renderRange();hero();
+  const r=route();
+  if(r==='overview'){draw();renderRec()}
+  if(r==='weeks')renderWeeks();
+  if(r==='quality')renderQuality();
+  if(r==='sources')renderSources();
+  if(r==='settings')fillSettings();
+}
+
+/* ---------- Strava (live, read-only) ---------- */
+let mcp=null,unwatch=null;
+const SERR={needs_reauth:['Strava needs reconnecting','Reconnect Strava in claude.ai Settings › Connectors, then press Refresh.'],server_not_connected:['Strava is not connected',"Strava isn't connected: check claude.ai Settings › Connectors."],selection_required:['Choose a Strava connector','You have more than one Strava connector: choose one when Claude asks.'],not_in_manifest:['Strava is off for this page','Strava is turned off for this page. Turn it back on from the page menu to load training.'],blocked_by_policy:['Strava is unavailable here','Strava is unavailable for this page.'],approval_required:['Strava needs your OK','Strava needs your approval to load training. Press Allow Strava.'],server_unavailable:['Strava did not answer','Strava did not answer. Showing what was loaded before; press Refresh to try again.'],tool_error:['Strava reported an error','Strava reported an error. Its connector needs an active Strava subscription.']};
+const stIn=()=>{const d=new Date();d.setDate(d.getDate()-(+S.set.days||180));return{range_start:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T00:00:00',first:100,ordering:'StartDateLocalDesc'}};
+const CACHE={staleTime:20*6e4,gcTime:7*DAY};
+async function stravaPages(first){
+  let acts=[...(first.activities||[])],pg=first,i=0;
+  while(pg?.has_next_page&&pg.end_cursor&&i<12){i++;const r=await mcp.callTool('Strava','list_activities',{...stIn(),after:String(pg.end_cursor)},{cache:CACHE});pg=r.payload;acts.push(...(pg?.activities||[]))}
+  return acts.map(actOf).filter(Boolean);
+}
+function stravaErr(e){
+  const c=e?.code||'upstream_error',m=SERR[c];
+  if(['needs_reauth','server_not_connected','blocked_by_policy','not_in_manifest','selection_required'].includes(c)){S.acts=[];S.actsAt=0;saveLocal()}
+  strava={state:c==='approval_required'?'approval':['server_unavailable','upstream_error','rate_limited'].includes(c)&&S.acts.length?'stale':'denied',short:m?m[0]:'not available',msg:m?m[1]:(c==='held_export'&&e.message?e.message:'Strava could not be reached. Press Refresh to try again.')};
+  render();
+}
+function watchStrava(){
+  if(!mcp)return;if(unwatch)unwatch();
+  unwatch=mcp.watchTool('Strava','list_activities',stIn(),async ev=>{
+    if(ev.type==='error'){stravaErr(ev.error);return}
+    try{const p=ev.result?.payload;if(!p||typeof p!=='object'||!Array.isArray(p.activities))throw{code:'tool_error'};
+      const acts=await stravaPages(p);S.acts=acts;S.actsAt=ev.result.cache?.storedAt||Date.now();saveLocal();
+      strava={state:'ok',msg:''};render()}catch(e){stravaErr(e)}
+  },{cache:CACHE});
+}
+async function stravaProfile(){
+  try{const r=await mcp.callTool('Strava','get_athlete_profile',undefined,{cache:{staleTime:DAY,gcTime:7*DAY}});const p=r.payload||{};
+    S.prof={w:ok(+p.weight)&&+p.weight>0?+p.weight:null,sex:/^(man|male)$/i.test(p.gender||'')?'m':/^(woman|female)$/i.test(p.gender||'')?'f':''};saveLocal();render()}catch(e){}
+}
+$('stRefresh').onclick=async()=>{if(!mcp)return;$('stStrava').textContent='Loading from Strava…';
+  try{await mcp.invalidate('Strava','list_activities')}catch(e){try{const r=await mcp.callTool('Strava','list_activities',stIn(),{cache:{...CACHE,refresh:true}});S.acts=await stravaPages(r.payload||{});S.actsAt=Date.now();strava={state:'ok',msg:''};saveLocal();render()}catch(err){stravaErr(err)}}};
+$('stAllow').onclick=async()=>{try{const r=await mcp.callTool('Strava','list_activities',stIn(),{cache:CACHE});S.acts=await stravaPages(r.payload||{});S.actsAt=Date.now();strava={state:'ok',msg:''};saveLocal();render();watchStrava();stravaProfile()}catch(e){stravaErr(e)}};
+
+/* ---------- storage in the Claude account ---------- */
+let db=null,me=null,dl=null,ai=null;
+const COL={renpho:'renpho',mfp:'mfp',manual:'manual'};
+const col=s=>db.collection('data/users/'+me+'/lists/'+COL[s]);
+const setDoc=()=>db.doc('data/users/'+me+'/lists/meta/settings');
+function monthDoc(src,m){
+  if(src==='renpho'){const d={};for(const k in S.renpho)if(k.startsWith(m))d[k]=S.renpho[k];return Object.keys(d).length?{d}:null}
+  if(src==='manual'){const d={};for(const k in S.man)if(k.startsWith(m))d[k]=S.man[k];return Object.keys(d).length?{d}:null}
+  const d={},w={};for(const k in S.mfp)if(k.startsWith(m))d[k]=S.mfp[k];for(const k in S.mfpw)if(k.startsWith(m))w[k]=S.mfpw[k];return Object.keys(d).length||Object.keys(w).length?{d,w}:null;
+}
+let failed=false;
+async function pushMonths(src,months){
+  if(!db||!me)return;let bad=0;
+  for(const m of months){const doc=monthDoc(src,m);try{if(doc)await col(src).doc(m).set(doc);else await col(src).doc(m).delete()}catch(e){bad++}}
+  if(bad){failed=true;$('sync').textContent='Some changes kept in this browser only';toast('Could not save everything online: kept in this browser')}
+}
+function listen(src){
+  let first=true;
+  col(src).onSnapshot(snap=>{
+    if(snap.metadata?.fromCache&&!snap.docs.length)return;
+    const docs=snap.docs.map(s=>[s.id,s.data()]).filter(([,x])=>x&&typeof x==='object');
+    if(first&&!snap.metadata?.fromCache){first=false;
+      const key=src==='manual'?'man':src;const local=[...Object.keys(S[key]),...(src==='mfp'?Object.keys(S.mfpw):[])].map(k=>k.slice(0,7));
+      const have=new Set(docs.map(([id])=>id)),up=new Set(local.filter(m=>!have.has(m)));
+      if(up.size){pushMonths(src,up);return}
+    }
+    if(src==='renpho'){const o={};for(const [,x] of docs)Object.assign(o,x.d||{});S.renpho=o}
+    else if(src==='manual'){const o={};for(const [,x] of docs)Object.assign(o,x.d||{});S.man=o}
+    else{const o={},w={};for(const [,x] of docs){Object.assign(o,x.d||{});Object.assign(w,x.w||{})}S.mfp=o;S.mfpw=w}
+    saveLocal();if(!failed)$('sync').textContent='Saved to your Claude account';render();
+  },()=>{$('sync').textContent='Offline: saved in this browser'});
+}
+async function connect(){
+  if(!window.claude?.use){strava={state:'denied',short:'needs Claude',msg:'Live Strava data needs this page opened in Claude.'};render();return}
+  claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+  claude.use('sample').then(s=>{if(s){ai=s;$('askBox').hidden=false}}).catch(()=>{});
+  claude.use('mcp').then(m=>{if(!m){strava={state:'denied',short:'not available here',msg:'Live Strava data needs this page opened in Claude.'};render();return}mcp=m;watchStrava();stravaProfile();render()}).catch(()=>{});
+  try{
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!u)return;const id=await u.id();if(!id)return;
+    db=d;me=id;$('sync').textContent='Connecting…';
+    const timer=setTimeout(()=>{if($('sync').textContent==='Connecting…')$('sync').textContent='Offline: saved in this browser'},10000);
+    for(const s of ['renpho','mfp','manual'])listen(s);
+    setDoc().onSnapshot(s=>{clearTimeout(timer);
+      if(s.exists){S.set={...DEF,...s.data()};saveLocal();render()}
+      else if(!s.metadata?.fromCache)setDoc().set({...S.set}).catch(()=>{});
+      if(!failed)$('sync').textContent='Saved to your Claude account';
+    },()=>{clearTimeout(timer);$('sync').textContent='Offline: saved in this browser'});
+  }catch(e){}
+}
+
+/* ---------- Claude review ---------- */
+let ctl=null;
+$('askBtn').onclick=async()=>{
+  if(!ai||!DAYS.length){$('ans').textContent='Add some data first.';return}
+  ctl?.abort();ctl=new AbortController();$('askStop').hidden=false;$('askBtn').disabled=true;$('ans').textContent='Thinking…';
+  const ws=weeks(DAYS.slice(-56)).slice(0,8).map(w=>({week_of:w.k,days:w.len,trend_kg:r2(w.tw),body_fat_pct:r2(w.tb),food_kcal_per_logged_day:ok(w.kcal)?Math.round(w.kcal):null,protein_g_per_logged_day:ok(w.prot)?Math.round(w.prot):null,food_days_fully_logged:w.nf,weigh_ins:w.nw,training_km:r2(w.km),activities:w.n,training_kcal_net_per_day:Math.round(w.exk),balance_kcal_per_day:ok(w.bal)?Math.round(w.bal):null}));
+  const R=recon(DAYS.slice(-28)),last=DAYS[DAYS.length-1];
+  const data={today:todayK(),goal:{weight_kg:S.set.goalW,by:S.set.goalD||null,food_kcal_target:+S.set.kcalT||null,protein_g_per_kg_target:+S.set.protT||null},
+    latest:{trend_kg:r2(last.tw),body_fat_trend_pct:r2(last.tb),bmr_kcal:Math.round(last.bmr||0)||null,bmr_source:last.bsrc||null,activity_multiplier:S.set.neat},
+    last_28_days_check:R&&ok(R.I)?{days:R.D,trend_change_kg:r2(R.dW),logged_food_kcal_per_day:Math.round(R.I),formula_burn_kcal_per_day:ok(R.est)?Math.round(R.est):null,implied_maintenance_kcal_per_day:ok(R.meas)?Math.round(R.meas):null,share_of_days_fully_logged:r2(R.cover)}:null,
+    weeks_newest_first:ws,recent_activities:DAYS.slice(-28).flatMap(d=>d.ex).slice(-15).map(a=>({date:a.k,type:a.ty,km:r2(a.km),minutes:Math.round(a.min),strava_kcal:a.kc,net_kcal:Math.round(a.net),calories_estimated_by_app:a.est}))};
+  const q=$('q').value.trim();
+  const prompt=`You are a sports nutrition and training analyst reviewing one person's combined data from a RENPHO smart scale (weight measured; body fat and BMR are the scale's bioimpedance estimates), MyFitnessPal (food they logged themselves) and Strava (activities; calories are Strava's estimates). Figures named formula, implied, balance or net are this app's own calculations: burn = BMR x everyday-activity multiplier + net training kcal; implied maintenance = logged food minus trend change x 7,700 kcal per kg.
+
+Write in plain UK English, 180 to 260 words, no headings and no markdown symbols other than a numbered list.
+${q?`First answer their question: "${q.replace(/"/g,"'")}". Then`:'Then'} cover: what happened over the last four weeks with the key numbers; whether the numbers add up and what that suggests about logging or the estimates; three specific actions for next week tied to their goal (numbered).
+Say which numbers are measured and which are estimates. Do not diagnose. If intake looks very low or weight is falling faster than 1% of body weight a week, suggest speaking to a GP or registered dietitian. If a goal is not set, say what a sensible next step would be instead.
+
+DATA (JSON):
+${JSON.stringify(data)}`;
+  try{const r=await ai(prompt,{cache:false,modelTier:'default',signal:ctl.signal,onText:({text})=>{$('ans').textContent=text}});$('ans').textContent=r.text}
+  catch(e){if(e?.name==='AbortError'||e?.code==='cancelled')$('ans').textContent+=' (stopped)';else $('ans').textContent=e?.code==='not_granted'?'Claude is not available for this page.':e?.code==='rate_limited'?'Claude is busy. Try again in a minute.':(e?.text||'Claude could not answer just now. Try again shortly.')}
+  $('askStop').hidden=true;$('askBtn').disabled=false;
+};
+$('askStop').onclick=()=>ctl?.abort();
+
+/* ---------- start ---------- */
+if(!$('mDate').value)$('mDate').value=todayK();
+show();
+connect();
+setInterval(()=>{if(route()==='overview')chips()},60000);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input[data-hot],textarea[data-hot],select[data-hot]').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
