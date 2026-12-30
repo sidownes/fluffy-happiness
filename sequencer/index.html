@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Iron grid</title>
-<meta name="claude:search" content="A simple browser groovebox for dark, distorted, industrial analog music: a drum machine, a bass synth, a chord synth and a loop slicer, each programmed by tapping a grid of buttons with 16 steps across. Load a drum loop, cut it into 4, 8 or 16 slices evenly or at the hits, then play the whole loop or rearrange its slices. Knobs for grit, bit crush, tone and room, four patterns, and recording. Gunmetal hardware look with oxide red, verdigris, steel blue and bone pads.">
+<meta name="claude:search" content="A simple browser groovebox for dark, distorted, industrial analog music: a drum machine, a bass synth, a chord synth and a beat slicer, each programmed by tapping a grid of buttons with 16 steps across. Load a drum loop and it is cut at its hits into slices; play the whole loop or remix the slices. Fold view puts the grid on the top half of a half-folded phone and the controls on the bottom half. Knobs for grit, crush, tone and room, four patterns, recording, and a gunmetal hardware look.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -122,7 +122,8 @@ select{min-height:44px;border:0;border-radius:8px;background:var(--pan2);padding
 .pos{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);pointer-events:none}
 .wave.live .shade,.wave.live .hd,.wave.live .pos{display:none}
 .opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
-#smpFit[aria-pressed=true]{background:var(--ink);color:#141617}
+.load{background:var(--p);color:#141617}
+.load:hover{background:#a6c4e3}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#141617;padding:9px 16px;border-radius:9px;font-weight:600;font-size:15px;width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 20px #000a;pointer-events:none;opacity:0;transition:opacity .2s;z-index:6;margin:0}
 #toast.on{opacity:1}
 .dlg{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:5}
@@ -131,6 +132,54 @@ select{min-height:44px;border:0;border-radius:8px;background:var(--pan2);padding
 .dlg p{margin:0;color:var(--mut);font-size:15px}
 .dlg textarea{width:100%;height:140px;border:0;border-radius:8px;background:#0f1112;padding:10px;font:500 16px/1.4 'JetBrains Mono',monospace;resize:vertical}
 .dlg input[type=file]{display:none}
+/* Fold view: grid on the top half of the screen, controls on the bottom half. */
+#ftop,#fhinge,#fbot{display:none}
+html.fold{--fa:50%;--fh:0px}
+@media (vertical-viewport-segments:2){html.fold{--fa:env(viewport-segment-height 0 0,50%);--fh:calc(env(viewport-segment-top 0 1,50%) - env(viewport-segment-bottom 0 0,50%))}}
+html.fold,html.fold body{height:100%;overflow:hidden}
+html.fold body{display:grid;grid-template-rows:var(--fa) var(--fh) minmax(0,1fr);height:100vh;height:100dvh}
+html.fold claude-header,html.fold .rule,html.fold .deck{display:none}
+html.fold #ftop,html.fold #fbot{display:flex}
+html.fold #fhinge{display:block;grid-row:2;background:#0b0c0d}
+.fpane{min-height:0;flex-direction:column}
+#ftop{grid-row:1;padding:4px max(10px,2vw) 6px;gap:4px}
+#fbot{grid-row:3;background:var(--pan);border-top:1px solid #2c3133}
+.fstat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:26px}
+.fstat b{font:800 22px/1 'Big Shoulders Display',sans-serif;color:var(--tc)}
+.fstat span{color:var(--mut);font:500 13px 'JetBrains Mono',monospace}
+.fstat .seg button{min-height:36px}
+html.fold #gwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+html.fold .grid{min-height:100%;grid-template-rows:20px;grid-auto-rows:minmax(23px,1fr);gap:3px}
+html.fold .gr{align-items:stretch}
+html.fold .cl,html.fold .lab{height:auto}
+html.fold .leds .led{height:20px}
+.fbar,.ftabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px max(10px,2vw)}
+.ftabs{padding-top:0;border-bottom:1px solid #2c3133}
+.ftabs .seg{flex:1}.ftabs .seg button{flex:1}
+
+html.fold .play{width:60px;height:48px}
+html.fold .trk{flex:1 1 100%;margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+html.fold .tsel{min-height:48px;padding:6px 34px 6px 9px;gap:4px}
+html.fold .tsel .tn{font-size:19px}
+html.fold .tsel canvas{height:12px}
+html.fold .mu{width:28px;height:28px;top:6px;right:5px}
+.fbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px max(10px,2vw) 28px}
+.fbody .panel{background:none;border:0;box-shadow:none;padding:0}
+.fsec{display:grid;gap:14px}
+.fsong{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+html.fold .gtools{margin-top:0}
+html.fold .brand h1{font-size:32px}
+@media (min-width:760px){html.fold .trk{flex:1 1 360px}}
+@media (max-width:480px){
+ html.fold #fsP{display:none}
+ html.fold .tempo button{width:34px}
+ html.fold .tempo span{display:none}
+ html.fold #undo,html.fold #redo{padding:0 11px}
+ html.fold .tsel{padding:6px 30px 6px 7px}
+ html.fold .tsel .tn{font-size:17px}
+ html.fold .mu{width:26px;height:26px;right:4px}
+ .ftabs .seg button{padding:0 8px}
+}
 @media (max-width:940px){.deck{grid-template-columns:minmax(0,1fr)}#sound{order:-1}}
 @media (max-width:600px){
  :root{--lw:3.7em;--gap:3px;--ch:42px}
@@ -156,8 +205,8 @@ select{min-height:44px;border:0;border-radius:8px;background:var(--pan2);padding
   </div>
   <div class="grp">
     <button id="play" class="play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4.5v15l12.5-7.5z"/></svg></button>
-    <div class="tempo"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="50" max="200" inputmode="numeric" aria-label="Tempo in beats per minute"><span>BPM</span><button id="bpmUp" aria-label="Faster">+</button></div>
-    <label class="lbl" for="key">Key <select id="key"></select></label>
+    <div class="tempo" id="tempo"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="50" max="200" inputmode="numeric" aria-label="Tempo in beats per minute"><span>BPM</span><button id="bpmUp" aria-label="Faster">+</button></div>
+    <label class="lbl" for="key" id="keyLbl">Key <select id="key"></select></label>
     <select id="scale" aria-label="Scale"></select>
   </div>
   <div class="grp end">
@@ -170,6 +219,7 @@ select{min-height:44px;border:0;border-radius:8px;background:var(--pan2);padding
     </select>
     <button id="fileBtn" class="btn">Save or load</button>
     <button id="rec" class="btn rec" aria-pressed="false" hidden><span class="dot"></span><span id="recT">Record</span></button>
+    <button id="foldBtn" class="btn" title="For a phone folded partway: grid on the top half, controls on the bottom half">Fold view</button>
   </div>
 </claude-header>
 <div class="rule"></div>
@@ -196,7 +246,7 @@ select{min-height:44px;border:0;border-radius:8px;background:var(--pan2);padding
   </section>
 
   <aside class="side">
-    <section class="panel" aria-label="Patterns">
+    <section class="panel" id="patPanel" aria-label="Patterns">
       <div class="phd"><h2>Patterns</h2><span class="sp"></span>
         <div class="seg" role="group" aria-label="Playback"><button id="mLoop">Loop one</button><button id="mChain">Play all</button></div>
       </div>
@@ -206,26 +256,25 @@ select{min-height:44px;border:0;border-radius:8px;background:var(--pan2);padding
     <section class="panel" id="sound" aria-label="Sound">
       <div class="phd"><h2 id="sndT">Drum sound</h2><span class="sp"></span><div class="seg" id="waveBox" role="group" aria-label="Waveform"></div></div>
       <div class="smp" id="smpBox" hidden>
+        <div class="row2">
+          <button id="smpLoad" class="btn load">Load a drum loop</button>
+          <button id="smpMic" class="btn rec" aria-pressed="false" hidden><span class="dot"></span><span id="micT">Record mic</span></button>
+        </div>
         <div class="smph"><strong id="smpName"></strong><span id="smpInfo"></span></div>
         <div class="wave" id="wave">
           <canvas id="wcv" aria-hidden="true"></canvas>
           <div class="shade" id="shL"></div><div class="shade" id="shR"></div>
-          <div class="hd" id="hS" role="slider" tabindex="0" aria-label="Window start"></div>
-          <div class="hd" id="hE" role="slider" tabindex="0" aria-label="Window end"></div>
+          <div class="hd" id="hS" role="slider" tabindex="0" aria-label="Loop start"></div>
+          <div class="hd" id="hE" role="slider" tabindex="0" aria-label="Loop end"></div>
           <div class="pos" id="wpos" hidden></div>
         </div>
         <div class="opts">
           <span class="lbl">Slices <span class="seg" id="nSeg" role="group" aria-label="Number of slices"><button data-n="4">4</button><button data-n="8">8</button><button data-n="16">16</button></span></span>
-          <span class="lbl">Cut <span class="seg" id="cutSeg" role="group" aria-label="Where to cut"><button data-cut="even">Evenly</button><button data-cut="hits">At hits</button></span></span>
+          <span class="lbl">Cut <span class="seg" id="cutSeg" role="group" aria-label="Where to cut"><button data-cut="hits">At hits</button><button data-cut="even">Evenly</button></span></span>
         </div>
         <div class="row2">
           <button id="smpLay" class="btn">Lay out slices</button>
-          <button id="smpFit" class="btn" aria-pressed="false">Fit to bar</button>
           <button id="smpTempo" class="btn">Match tempo</button>
-        </div>
-        <div class="row2">
-          <button id="smpLoad" class="btn">Load loop</button>
-          <button id="smpMic" class="btn rec" aria-pressed="false" hidden><span class="dot"></span><span id="micT">Record mic</span></button>
         </div>
         <p class="hint" id="smpNote"></p>
         <input type="file" id="smpFile" accept="audio/*,video/*" hidden>
@@ -235,6 +284,20 @@ select{min-height:44px;border:0;border-radius:8px;background:var(--pan2);padding
     </section>
   </aside>
 </main>
+
+<div id="ftop" class="fpane" role="region" aria-label="Step grid">
+  <div class="fstat" id="fstat"><b id="fsT"></b><span id="fsP"></span><span class="sp"></span></div>
+</div>
+<div id="fhinge" aria-hidden="true"></div>
+<div id="fbot" class="fpane" role="region" aria-label="Controls">
+  <div class="fbar" id="fbar"></div>
+  <div class="ftabs" id="ftabs"><div class="seg" role="group" aria-label="Controls to show"><button data-ft="snd">Sound</button><button data-ft="pat">Pattern</button><button data-ft="song">Song</button></div></div>
+  <div class="fbody">
+    <div class="fsec" id="fsnd"></div>
+    <div class="fsec" id="fpat"></div>
+    <div class="fsec" id="fsong"><div class="fsong" id="fsong1"></div><div class="fsong" id="fsong2"></div></div>
+  </div>
+</div>
 
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <div>
@@ -279,7 +342,7 @@ const DEF = {
   d:{lvl:.8, tune:.5, dec:.5, grit:.35, crush:0, room:.2},
   b:{wave:'sawtooth', lvl:.75, tone:.35, snap:.5, grit:.45, len:.6, glide:.15},
   s:{wave:'sawtooth', lvl:.55, tone:.5, grit:.25, swell:.2, len:.6, echo:.3, space:.35},
-  p:{mode:'once', lvl:.6, pitch:.5, tone:1, grit:.15, len:.6, echo:.15, space:.25, ws:0, we:1, n:8, cut:'even', fit:0}
+  p:{mode:'once', lvl:.6, pitch:.5, tone:1, grit:.15, len:.6, echo:.15, space:.25, ws:0, we:1, n:8, cut:'hits'}
 };
 const KN = {
   d:[['lvl','Level',pct],['tune','Tune',stT],['dec','Decay',pct],['grit','Grit',pct],['crush','Crush',v => v < .02 ? 'Off' : Math.round(12 - v * 9) + ' bit'],['room','Room',pct]],
@@ -379,7 +442,7 @@ function normalize(s){
   });
   for (const k of 'dbsp') for (const key in DEF[k]) { const v = s.snd?.[k]?.[key]; o.snd[k][key] = SEG[k]?.[0] === key ? (SEG[k][1].some(w => w[0] === v) ? v : DEF[k][key]) : num(v, DEF[k][key]) }
   if (o.snd.p.we - o.snd.p.ws < 1e-4) { o.snd.p.ws = 0; o.snd.p.we = 1 }
-  { const q = o.snd.p, v = s.snd?.p; q.n = [4, 8, 16].includes(v?.n) ? v.n : 8; q.cut = v?.cut === 'hits' ? 'hits' : 'even'; q.fit = v?.fit ? 1 : 0 }
+  { const q = o.snd.p, v = s.snd?.p; q.n = [4, 8, 16].includes(v?.n) ? v.n : 8; q.cut = v?.cut === 'even' ? 'even' : 'hits' }
   for (const k of 'dbsp') o.mute[k] = s.mute?.[k] ? 1 : 0;
   o.oct = {b: int(s.oct?.b, 1, ...OCT.b), s: int(s.oct?.s, 3, ...OCT.s), p: int(s.oct?.p, 0, ...OCT.p)};
   return o;
@@ -523,9 +586,10 @@ function synthNote(E, t, n, dur, p){
   for (const d of [-9, 9]) { const o = c.createOscillator(); o.type = p.wave; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(end + rel * 2 + .05) }
 }
 
-/* ---------- Slicer ----------
+/* ---------- Beat slicer ----------
    The loaded loop is kept as mono 24 kHz audio. The window marks the part in use (ideally one bar),
-   which is cut into slices evenly or at its hits. Row W plays the whole window.
+   which is cut into slices at its hits or evenly. Row W plays the whole window.
+   Each slice starts on its own step, so the beat follows the song tempo without changing pitch.
    Once plays a slice through; Repeat loops it for as long as the note lasts.
    One sound at a time: a new note cuts off the one before. */
 const RATE = 24000, MAXS = 10, SKEY = 'iron-grid-2-sample', W = 16;
@@ -576,7 +640,8 @@ function hitCuts(p){
 /* The slices in time order across the 16 steps, as the loop plays. */
 function layout(){
   const p = S.snd.p, cu = sliceCuts(), out = Array(16).fill(-1);
-  for (let i = 0; i < p.n; i++) { const st = Math.round((cu[i] - p.ws) / (p.we - p.ws) * 16); if (st < 16 && out[st] < 0) out[st] = i }
+  let last = -1;
+  for (let i = 0; i < p.n; i++) { const st = Math.max(last + 1, Math.round((cu[i] - p.ws) / (p.we - p.ws) * 16)); if (st < 16) { out[st] = i; last = st } }
   return out;
 }
 const loopBpm = () => 240 / ((S.snd.p.we - S.snd.p.ws) * SMP.data.length / RATE);
@@ -584,7 +649,7 @@ function sampleNote(E, t, r, dur, p, slot){
   const c = E.ctx, buf = E.smpBuf, D = buf.duration, cu = sliceCuts(), fa = r === W ? p.ws : cu[r], fb = r === W ? p.we : cu[r + 1];
   if (fa === undefined || fb === undefined) return;
   const a = fa * D, b = Math.max(a + .005, fb * D), loop = p.mode === 'loop';
-  const rate = Math.min(4, Math.max(.25, 2 ** (Math.round((p.pitch - .5) * 24) / 12) * (p.fit ? S.bpm / loopBpm() : 1)));
+  const rate = 2 ** (Math.round((p.pitch - .5) * 24) / 12);
   choke(E, slot, t);
   const len = loop ? Math.max(.02, dur) : (b - a) / rate;
   const src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), G = g.gain;
@@ -644,7 +709,7 @@ function edited(){ if (S.demo) { S.demo = false; renderTitle() } updateCells(); 
 function edit(fn, full){ pushUndo(full); fn(); edited() }
 
 let toastT = 0;
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600) }
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), Math.min(7000, 1800 + msg.length * 45)) }
 
 /* ---------- Transport ---------- */
 function ensureAudio(){
@@ -780,6 +845,7 @@ function updateCells(){
   }
 }
 function renderTabs(){
+  renderFold();
   document.querySelectorAll('.tsel').forEach(b => b.setAttribute('aria-pressed', b.dataset.tr === S.track));
   for (const k of 'dbsp') { const m = !!S.mute[k]; $('tt' + k).classList.toggle('off', m); document.querySelector(`[data-mute="${k}"]`).setAttribute('aria-pressed', m) }
 }
@@ -794,7 +860,7 @@ function renderTools(){
   $('hint').textContent = k === 'd' ? 'Tap a square to switch a hit on or off. Tap a drum name to hear it.'
     : k === 'b' ? 'Each row is a note in your key, lowest at the bottom. The bass plays one note at a time. Turn Length to Joined to hold notes across squares.'
     : k === 's' ? 'Each row is a note in your key. Light several squares in one column to play a chord. Turn Length to Joined to hold notes across squares.'
-    : 'The top row plays the whole loop and each row below plays one slice. A new square cuts off the last one. Lay out slices writes the loop in order; then move squares to rearrange it.';
+    : 'The top row plays the whole loop; each row below plays one slice, numbered in time order. Lay out slices puts the beat back in order, then move squares to remix it. A new square cuts off the one before.';
 }
 function renderBank(){
   $('bank').innerHTML = S.pats.map((p, i) => {
@@ -802,6 +868,7 @@ function renderBank(){
     return `<button class="${patHas(p) ? 'has' : ''}${pl ? ' pl' : ''}${nx ? ' nx' : ''}" data-pat="${i}" aria-pressed="${i === S.cur}" aria-label="Pattern ${'ABCD'[i]}${patHas(p) ? '' : ', empty'}${pl ? ', playing' : ''}${nx ? ', plays next' : ''}">${'ABCD'[i]}</button>`;
   }).join('');
   $('mLoop').setAttribute('aria-pressed', !S.chain); $('mChain').setAttribute('aria-pressed', S.chain);
+  renderFold();
 }
 function renderTitle(){ $('songName').textContent = S.name; $('demoNote').hidden = !S.demo }
 function renderHead(){ $('bpm').value = S.bpm; $('key').value = S.key; $('scale').value = S.scale }
@@ -819,7 +886,7 @@ function drawKnob(el, v){
 function renderSound(){
   const k = S.track, p = S.snd[k];
   $('sound').className = 'panel ' + k;
-  $('sndT').textContent = {d:'Drum sound', b:'Bass sound', s:'Synth sound', p:'Slicer'}[k];
+  $('sndT').textContent = {d:'Drum sound', b:'Bass sound', s:'Synth sound', p:'Beat slicer'}[k];
   const sg = SEG[k];
   $('waveBox').hidden = !sg; $('waveBox').setAttribute('aria-label', k === 'p' ? 'Play mode' : 'Waveform');
   $('waveBox').innerHTML = sg ? sg[1].map(([w, n]) => `<button data-wave="${w}" aria-pressed="${p[sg[0]] === w}">${n}</button>`).join('') : '';
@@ -890,7 +957,7 @@ function dice(){
 
 /* ---------- Events ---------- */
 $('play').addEventListener('click', () => playing ? stop() : play());
-const setBpm = v => { S.bpm = Math.round(Math.min(200, Math.max(50, +v || 110))); $('bpm').value = S.bpm; applySound(E); save() };
+const setBpm = v => { S.bpm = Math.round(Math.min(200, Math.max(50, +v || 110))); $('bpm').value = S.bpm; applySound(E); renderFold(); save() };
 $('bpm').addEventListener('change', e => setBpm(e.target.value));
 $('bpmDn').addEventListener('click', () => setBpm(S.bpm - 1));
 $('bpmUp').addEventListener('click', () => setBpm(S.bpm + 1));
@@ -1052,11 +1119,14 @@ async function useAudio(ab, name, trim){
   let a = 0, b = n - 1;
   if (trim) { while (a < b && Math.abs(d[a]) < .04) a++; while (b > a && Math.abs(d[b]) < .04) b-- }
   const pad = trim ? RATE * .01 : 0;
+  const old = layout().join(), same = S.pats.map(q => q.p.join() === old), fresh = !S.pats.some(q => q.p.some(v => v >= 0));
   setSample({name, data:d, own:true}, [Math.max(0, a - pad) / n, Math.min(n, b + 1 + pad) / n]);
-  const fresh = !S.pats.some(q => q.p.some(v => v >= 0));
-  if (fresh) { pushUndo(); P().p = layout(); edited() }
+  /* Patterns that played the old loop in order now play the new one in order. */
+  const nu = layout(), lay = fresh || same.some(Boolean);
+  if (lay) { pushUndo(); S.pats.forEach((q, i) => { if (same[i] || (fresh && i === S.cur)) q.p = nu.slice() }); edited() }
   if (S.track !== 'p') selectTrack('p'); else renderGrid();
-  toast((full > n ? 'Kept the first 10 seconds of ' : 'Loaded ') + name + (fresh ? ', sliced and laid out in pattern ' + 'ABCD'[S.cur] : ', cut into ' + S.snd.p.n + ' slices'));
+  const t = Math.round(loopBpm()), tip = t >= 50 && t <= 200 && Math.abs(t - S.bpm) > 1 ? '. The loop runs at ' + t + ' BPM: press Match tempo to use that.' : '';
+  toast((full > n ? 'Kept the first 10 seconds of ' : 'Loaded ') + name + (lay ? ', sliced at the ' + (S.snd.p.cut === 'hits' ? 'hits' : 'beats') + ' and laid out in order' : ', cut into ' + S.snd.p.n + ' slices') + tip);
 }
 async function useFile(f){
   if (!f) return;
@@ -1065,14 +1135,19 @@ async function useFile(f){
 }
 $('smpLoad').addEventListener('click', () => $('smpFile').click());
 $('smpFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; useFile(f) });
+/* Change how the loop is cut. Patterns that played it in order keep playing it in order; others keep their slice numbers. */
+function relayout(fn){
+  const old = layout().join(), same = S.pats.map(q => q.p.join() === old);
+  pushUndo(true); fn();
+  const nu = layout(); S.pats.forEach((q, i) => { if (same[i]) q.p = nu.slice() });
+  edited(); renderGrid(); renderSmp(); drawWave();
+}
 $('nSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-n]'), p = S.snd.p; if (!b) return;
   const n = +b.dataset.n, o = p.n; if (n === o) return;
-  edit(() => { for (const q of S.pats) q.p = q.p.map(v => v < 0 || v === W ? v : Math.min(n - 1, Math.floor(v * n / o))); p.n = n }, true);
-  renderGrid(); renderSmp(); drawWave();
+  relayout(() => { for (const q of S.pats) q.p = q.p.map(v => v < 0 || v === W ? v : Math.min(n - 1, Math.floor(v * n / o))); p.n = n });
 });
-$('cutSeg').addEventListener('click', e => { const b = e.target.closest('[data-cut]'); if (!b) return; S.snd.p.cut = b.dataset.cut; renderSmp(); drawWave(); save() });
-$('smpFit').addEventListener('click', () => { S.snd.p.fit = S.snd.p.fit ? 0 : 1; renderSmp(); save() });
+$('cutSeg').addEventListener('click', e => { const b = e.target.closest('[data-cut]'); if (b && b.dataset.cut !== S.snd.p.cut) relayout(() => { S.snd.p.cut = b.dataset.cut }) });
 $('smpTempo').addEventListener('click', () => {
   const t = loopBpm();
   if (t < 50 || t > 200) return toast('That window is not one bar long at a usable tempo. Drag its edges around one bar of the loop first.');
@@ -1113,7 +1188,14 @@ $('smpMic').addEventListener('click', async () => {
 
 const wave = $('wave'), wcv = $('wcv');
 const view = [0, 1];
-let wdrag = null;
+let wdrag = null, kwin = null;
+function winStart(){ const p = S.snd.p, old = layout().join(); return {ws:p.ws, we:p.we, same:S.pats.map(q => q.p.join() === old), j:snap(true)} }
+function winEnd(w){
+  const p = S.snd.p; if (!w || (p.ws === w.ws && p.we === w.we)) return;
+  U.push({full:true, j:w.j}); if (U.length > 150) U.shift(); RD.length = 0; updUR();
+  const nu = layout(); S.pats.forEach((q, i) => { if (w.same[i]) q.p = nu.slice() });
+  edited();
+}
 const minW = () => .01 * RATE / SMP.data.length;
 const fmtS = x => x < 1 ? Math.round(x * 1000) + ' ms' : x.toFixed(2) + ' s';
 const vpc = f => Math.max(0, Math.min(100, (f - view[0]) / (view[1] - view[0]) * 100));
@@ -1122,8 +1204,7 @@ function renderSmp(){
   const p = S.snd.p;
   document.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === p.n));
   document.querySelectorAll('[data-cut]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cut === p.cut));
-  $('smpFit').setAttribute('aria-pressed', !!p.fit);
-  $('smpNote').textContent = 'Tap inside the window to hear a slice. Drag its edges to mark exactly one bar of the loop. Fit to bar speeds the loop up or down to fill one bar at the song tempo; Match tempo changes the song tempo instead.'
+  $('smpNote').textContent = 'Tap the wave to hear a slice. Drag its edges so it holds exactly one bar. Each slice starts on its own step, so the beat keeps time at any tempo; Match tempo sets the song to the loop\'s own speed.'
     + (micOK ? ' Record mic takes up to 10 seconds.' : window.claude ? ' This viewer blocks the microphone, so record a voice memo or a video on your device and load that.' : '');
   renderMic(); placeWin();
 }
@@ -1170,10 +1251,10 @@ wave.addEventListener('pointerdown', e => {
   const r = wave.getBoundingClientRect(), p = S.snd.p, x = e.clientX - r.left, f = fAt(e), px = v => vpc(v) / 100 * r.width;
   const ds = Math.abs(x - px(p.ws)), de = Math.abs(x - px(p.we));
   if (ds >= 24 && de >= 24 && f > p.ws && f < p.we) { const cu = sliceCuts(); let i = 0; while (i < p.n - 1 && f >= cu[i + 1]) i++; previewRow(i); return }
-  wdrag = {mode: ds < 24 || de < 24 ? (ds < de || (ds === de && x < px(p.ws)) ? 'start' : 'end') : f < p.ws ? 'start' : 'end'}; wmove(e);
+  wdrag = {mode: ds < 24 || de < 24 ? (ds < de || (ds === de && x < px(p.ws)) ? 'start' : 'end') : f < p.ws ? 'start' : 'end', w:winStart()}; wmove(e);
 });
 wave.addEventListener('pointermove', wmove);
-const wend = () => { wdrag = null };
+const wend = () => { const d = wdrag; wdrag = null; if (d) winEnd(d.w) };
 wave.addEventListener('pointerup', wend); wave.addEventListener('pointercancel', wend);
 wave.addEventListener('dragover', e => e.preventDefault());
 wave.addEventListener('drop', e => { e.preventDefault(); useFile(e.dataTransfer?.files?.[0]) });
@@ -1181,10 +1262,11 @@ for (const [id, key] of [['hS', 'ws'], ['hE', 'we']]) $(id).addEventListener('ke
   const span = view[1] - view[0], st = {ArrowLeft:-span / 200, ArrowDown:-span / 200, ArrowRight:span / 200, ArrowUp:span / 200, PageDown:-span / 20, PageUp:span / 20}[e.key];
   const p = S.snd.p, m = minW(); let v = p[key];
   if (st) v += st; else if (e.key === 'Home') v = 0; else if (e.key === 'End') v = 1; else return;
-  e.preventDefault();
+  e.preventDefault(); if (!kwin) kwin = winStart();
   if (key === 'ws') p.ws = Math.max(0, Math.min(v, p.we - m)); else p.we = Math.min(1, Math.max(v, p.ws + m));
   drawWave(); save();
 });
+for (const id of ['hS', 'hE']) for (const t of ['keyup', 'blur']) $(id).addEventListener(t, () => { const w = kwin; kwin = null; winEnd(w) });
 function drawLive(){
   const w = wcv.width, h = wcv.height, g = wcv.getContext('2d'), b = new Uint8Array(mic.an.fftSize);
   if (!w) return;
@@ -1234,8 +1316,54 @@ function frame(){
   requestAnimationFrame(frame);
 }
 const gwrap = $('gwrap');
-const gridRO = new ResizeObserver(() => { const n = gwrap.clientWidth > 0 && gwrap.clientWidth < 560; if (n !== narrow) { narrow = n; if (S) renderGrid() } });
+const calcNarrow = () => gwrap.clientWidth > 0 && gwrap.clientWidth < (fold ? 500 : 560);
+const gridRO = new ResizeObserver(() => { const n = calcNarrow(); if (n !== narrow) { narrow = n; if (S) renderGrid() } });
 gridRO.observe(gwrap);
+
+/* ---------- Fold view ----------
+   For a phone folded partway, like a small laptop: the grid fills the top half and the controls the bottom half.
+   Browsers that report a fold across the screen (viewport segments or device posture) switch on their own;
+   the Fold view button works on any screen, and the choice is remembered. */
+const FKEY = 'iron-grid-fold';
+const segQ = matchMedia('(vertical-viewport-segments: 2)'), postQ = matchMedia('(device-posture: folded)'), sideQ = matchMedia('(horizontal-viewport-segments: 2)');
+const foldAuto = () => segQ.matches || (postQ.matches && !sideQ.matches);
+let fold = false, foldTab = 'snd', foldPref = null;
+try { const v = localStorage.getItem(FKEY); if (v === '1' || v === '0') foldPref = v === '1' } catch (e) {}
+const homes = new Map();
+function park(into, ...nodes){ for (const n of nodes) { if (!homes.has(n)) { const c = document.createComment(''); n.before(c); homes.set(n, c) } into.append(n) } }
+function setFold(on){
+  if (on !== fold) {
+    fold = on;
+    document.documentElement.classList.toggle('fold', on);
+    if (on) {
+      park($('fstat'), $('halfBox'));
+      park($('ftop'), gwrap);
+      park($('fbar'), $('play'), $('tempo'), $('undo'), $('redo'), document.querySelector('.trk'));
+      park($('ftabs'), $('foldBtn'));
+      park($('fsnd'), $('sound'));
+      park($('fpat'), document.querySelector('.gtools'), $('hint'), $('patPanel'));
+      park($('fsong1'), document.querySelector('.brand'));
+      park($('fsong2'), $('keyLbl'), $('scale'), $('preset'), $('fileBtn'), $('rec'));
+    } else { for (const [n, c] of homes) c.replaceWith(n); homes.clear() }
+  }
+  $('foldBtn').textContent = fold ? 'Full view' : 'Fold view';
+  renderFold();
+  if (S) { narrow = calcNarrow(); renderGrid(); drawWave() }
+}
+function renderFold(){
+  document.querySelectorAll('[data-ft]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ft === foldTab));
+  for (const k of ['snd', 'pat', 'song']) $('f' + k).hidden = k !== foldTab;
+  if (!S) return;
+  $('ftop').className = 'fpane ' + S.track;
+  $('fsT').textContent = {d:'Drums', b:'Bass', s:'Synth', p:'Beat slicer'}[S.track];
+  $('fsP').textContent = 'Pattern ' + 'ABCD'[S.cur] + ' · ' + S.bpm + ' BPM';
+}
+$('ftabs').addEventListener('click', e => { const b = e.target.closest('[data-ft]'); if (!b) return; foldTab = b.dataset.ft; renderFold() });
+$('foldBtn').addEventListener('click', () => {
+  foldPref = !fold; try { localStorage.setItem(FKEY, foldPref ? '1' : '0') } catch (e) {}
+  setFold(foldPref); toast(fold ? 'Fold view: the grid is on the top half, the controls on the bottom half' : 'Full view');
+});
+for (const q of [segQ, postQ, sideQ]) q.addEventListener?.('change', () => { foldPref = null; try { localStorage.removeItem(FKEY) } catch (e) {} setFold(foldAuto()) });
 
 /* ---------- Boot ---------- */
 function start(hot){
@@ -1244,7 +1372,8 @@ function start(hot){
   if (!s) { try { s = normalize(JSON.parse(localStorage.getItem(KEY))) } catch (e) {} }
   if (!s) { try { s = normalize(JSON.parse(localStorage.getItem(OLDKEY))) } catch (e) {} }
   S = s || fromPreset('rust');
-  narrow = gwrap.clientWidth > 0 && gwrap.clientWidth < 560;
+  setFold(foldPref ?? foldAuto());
+  narrow = calcNarrow();
   renderAll(); showRec();
   requestAnimationFrame(frame);
 }
